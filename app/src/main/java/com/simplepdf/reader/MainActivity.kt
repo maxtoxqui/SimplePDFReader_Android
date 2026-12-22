@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.LibraryBooks
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -98,10 +98,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun extractViewUri(intent: Intent?): Uri? {
         if (intent == null) return null
         return when (intent.action) {
             Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                } ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+            }
             else -> intent.data
         }
     }
@@ -282,9 +290,9 @@ private fun EditorialRootNavigationBar(
                 icon = {
                     Icon(
                         imageVector = if (selectedTab == RootHomeTab.LIBRARY) {
-                            Icons.Filled.LibraryBooks
+                            Icons.AutoMirrored.Filled.LibraryBooks
                         } else {
-                            Icons.Outlined.LibraryBooks
+                            Icons.AutoMirrored.Outlined.LibraryBooks
                         },
                         contentDescription = libraryLabel,
                         modifier = Modifier.size(22.dp)

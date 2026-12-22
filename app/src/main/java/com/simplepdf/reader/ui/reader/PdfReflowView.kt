@@ -50,9 +50,12 @@ import androidx.compose.ui.unit.sp
 import com.simplepdf.reader.model.DocumentHighlight
 import com.simplepdf.reader.model.ScrollMode
 import com.simplepdf.reader.model.SearchMatch
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 
+@OptIn(FlowPreview::class)
 @Composable
 fun PdfReflowView(
     pageCount: Int,
@@ -106,6 +109,7 @@ fun PdfReflowView(
                         }
                     }
                         .distinctUntilChanged()
+                        .debounce(150L)
                         .collect { page ->
                             onPageChanged(page.coerceIn(0, safePageCount - 1))
                         }

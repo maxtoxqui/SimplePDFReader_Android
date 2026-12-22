@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.util.LruCache
 import com.simplepdf.reader.model.OrganizerPageItem
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
@@ -35,6 +36,9 @@ class PdfOrganizerEngine(private val context: Context) : Closeable {
     private val appContext: Context = context.applicationContext
     private val renderMutex = Mutex()
     private val rendererLock = Any()
+
+    // Bounded cache (~40 thumbnails max) so 200+ page PDFs never cause OOM in the visual grid.
+    private val thumbnailCache = LruCache<String, Bitmap>(MAX_CACHED_THUMBNAILS)
 
     private var activeUri: Uri? = null
     private var activeRenderer: PdfRenderer? = null
@@ -104,9 +108,17 @@ class PdfOrganizerEngine(private val context: Context) : Closeable {
         maxWidthPx: Int = 280
     ): Bitmap? = withContext(Dispatchers.IO) {
         if (pageIndex < 0 || maxWidthPx <= 0) return@withContext null
+        val cacheKey = "${uri}_${pageIndex}_$maxWidthPx"
+        synchronized(thumbnailCache) {
+            thumbnailCache.get(cacheKey)?.takeIf { !it.isRecycled }
+        }?.let { return@withContext it }
 
         renderMutex.withLock {
             coroutineContext.ensureActive()
+            synchronized(thumbnailCache) {
+                thumbnailCache.get(cacheKey)?.takeIf { !it.isRecycled }
+            }?.let { return@withLock it }
+
             synchronized(rendererLock) {
                 val renderer = ensureRendererLocked(uri) ?: return@synchronized null
                 if (pageIndex >= renderer.pageCount) return@synchronized null
@@ -135,6 +147,9 @@ class PdfOrganizerEngine(private val context: Context) : Closeable {
                             null,
                             PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY
                         )
+                        synchronized(thumbnailCache) {
+                            thumbnailCache.put(cacheKey, bitmap)
+                        }
                         bitmap
                     } finally {
                         page.close()
@@ -152,6 +167,8 @@ class PdfOrganizerEngine(private val context: Context) : Closeable {
                 )
             }
 
+            // Keep source PDDocuments open until mergedDoc finishes writing so indirect COSStreams stay readable.
+            val openedSources = mutableListOf<PDDocument>()
             try {
                 ensurePdfBoxInitialized()
                 val merger = PDFMergerUtility()
@@ -160,14 +177,14 @@ class PdfOrganizerEngine(private val context: Context) : Closeable {
                         coroutineContext.ensureActive()
                         val input = openInputStream(srcUri)
                             ?: throw IOException("Unable to open source PDF: $srcUri")
-                        input.use { stream ->
-                            PDDocument.load(stream, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
-                                if (srcDoc.isEncrypted) {
-                                    srcDoc.isAllSecurityToBeRemoved = true
-                                }
-                                merger.appendDocument(mergedDoc, srcDoc)
-                            }
+                        val srcDoc = input.use { stream ->
+                            PDDocument.load(stream, MemoryUsageSetting.setupTempFileOnly())
                         }
+                        openedSources.add(srcDoc)
+                        if (srcDoc.isEncrypted) {
+                            srcDoc.isAllSecurityToBeRemoved = true
+                        }
+                        merger.appendDocument(mergedDoc, srcDoc)
                     }
 
                     val totalPages = mergedDoc.numberOfPages
@@ -182,6 +199,10 @@ class PdfOrganizerEngine(private val context: Context) : Closeable {
                 throw ce
             } catch (t: Throwable) {
                 Result.failure(t)
+            } finally {
+                for (src in openedSources) {
+                    runCatching { src.close() }
+                }
             }
         }
 
@@ -306,6 +327,9 @@ class PdfOrganizerEngine(private val context: Context) : Closeable {
         runCatching { activeTempFile?.delete() }
         activeTempFile = null
         activeUri = null
+        synchronized(thumbnailCache) {
+            thumbnailCache.evictAll()
+        }
     }
 
     private fun ensurePdfBoxInitialized() {
@@ -386,6 +410,7 @@ class PdfOrganizerEngine(private val context: Context) : Closeable {
     }
 
     private companion object {
+        private const val MAX_CACHED_THUMBNAILS = 40
         private const val MIN_THUMB_SIDE = 64
         private const val MAX_THUMB_WIDTH = 1024
         private const val MAX_THUMB_HEIGHT = 1440

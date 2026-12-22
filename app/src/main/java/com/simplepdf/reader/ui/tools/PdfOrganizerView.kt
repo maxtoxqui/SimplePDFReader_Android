@@ -52,7 +52,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -100,7 +99,6 @@ internal fun PdfOrganizerView(
     var sourceName by remember { mutableStateOf("") }
     var totalSourcePages by remember { mutableStateOf(0) }
     var pages by remember { mutableStateOf<List<OrganizerPageItem>>(emptyList()) }
-    val thumbnailCache = remember { mutableStateMapOf<Int, Bitmap?>() }
 
     var splitRangeInput by remember { mutableStateOf("") }
     var isLoadingDoc by remember { mutableStateOf(false) }
@@ -134,7 +132,6 @@ internal fun PdfOrganizerView(
                 isLoadingDoc = true
                 errorMessage = null
                 savedUri = null
-                thumbnailCache.clear()
                 try {
                     val countResult = organizerEngine.inspectPdfPageCount(uri)
                     countResult.fold(
@@ -650,25 +647,28 @@ internal fun PdfOrganizerView(
                     items = pages,
                     key = { _, item -> item.uid }
                 ) { index, item ->
-                    val cachedBitmap = thumbnailCache[item.originalPageIndex]
-                    val hasRequested = thumbnailCache.containsKey(item.originalPageIndex)
+                    var tileBitmap by remember(activeSourceUri, item.originalPageIndex) {
+                        mutableStateOf<Bitmap?>(null)
+                    }
+                    var isTileLoading by remember(activeSourceUri, item.originalPageIndex) {
+                        mutableStateOf(true)
+                    }
 
                     LaunchedEffect(activeSourceUri, item.originalPageIndex) {
-                        if (!thumbnailCache.containsKey(item.originalPageIndex)) {
-                            val bmp = organizerEngine.renderPageThumbnail(
-                                uri = activeSourceUri,
-                                pageIndex = item.originalPageIndex,
-                                maxWidthPx = 280
-                            )
-                            thumbnailCache[item.originalPageIndex] = bmp
-                        }
+                        isTileLoading = true
+                        tileBitmap = organizerEngine.renderPageThumbnail(
+                            uri = activeSourceUri,
+                            pageIndex = item.originalPageIndex,
+                            maxWidthPx = 280
+                        )
+                        isTileLoading = false
                     }
 
                     OrganizerPageTile(
                         displayPosition = index + 1,
                         item = item,
-                        bitmap = cachedBitmap,
-                        isLoading = !hasRequested,
+                        bitmap = tileBitmap,
+                        isLoading = isTileLoading,
                         canMoveLeft = index > 0 && !isBusy,
                         canMoveRight = index < pages.lastIndex && !isBusy,
                         strings = strings,

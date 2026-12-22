@@ -19,13 +19,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.automirrored.outlined.MergeType
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.MergeType
-import androidx.compose.material.icons.outlined.Notes
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -159,7 +159,7 @@ private fun ToolsHubView(
 
         item(key = "tool_merge") {
             ToolHubCard(
-                icon = Icons.Outlined.MergeType,
+                icon = Icons.AutoMirrored.Outlined.MergeType,
                 title = strings.toolMergeTitle,
                 description = strings.toolMergeDesc,
                 note = null,
@@ -207,7 +207,7 @@ private fun ToolsHubView(
 
         item(key = "tool_markdown") {
             ToolHubCard(
-                icon = Icons.Outlined.Article,
+                icon = Icons.AutoMirrored.Outlined.Article,
                 title = strings.toolMarkdownTitle,
                 description = strings.toolMarkdownDesc,
                 note = null,
@@ -217,7 +217,7 @@ private fun ToolsHubView(
 
         item(key = "tool_text") {
             ToolHubCard(
-                icon = Icons.Outlined.Notes,
+                icon = Icons.AutoMirrored.Outlined.Notes,
                 title = strings.toolTextTitle,
                 description = strings.toolTextDesc,
                 note = null,

@@ -36,6 +36,15 @@
                 <data android:mimeType="text/x-markdown" />
             </intent-filter>
 
+            <!-- Android Share Sheet (ACTION_SEND) support for PDF & Markdown shared from other apps -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+            </intent-filter>
+
             <!-- Extension-based intent filter when providers send generic MIME types (e.g. octet-stream for .md) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
