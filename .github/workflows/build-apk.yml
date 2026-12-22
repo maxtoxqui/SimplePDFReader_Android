@@ -7,6 +7,9 @@ on:
     branches: [ "main", "master" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -21,11 +24,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses > /dev/null || true
+      - name: Configure Android SDK and accept licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager | head -n 1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -39,8 +44,9 @@ jobs:
       - name: Assemble Debug APK
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Prepare SimplePDF-Milestone1-debug.apk
+      - name: Prepare SimplePDF-Milestone1 APK
         run: |
+          cp app/build/outputs/apk/debug/app-debug.apk SimplePDF-Milestone1.apk
           cp app/build/outputs/apk/debug/app-debug.apk SimplePDF-Milestone1-debug.apk
 
       - name: Upload SimplePDF-Milestone1-debug.apk
@@ -49,3 +55,12 @@ jobs:
           name: SimplePDF-Milestone1-debug.apk
           path: SimplePDF-Milestone1-debug.apk
           if-no-files-found: error
+
+      - name: Attach SimplePDF-Milestone1.apk to v0.1.0-milestone1 release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v0.1.0-milestone1 > /dev/null 2>&1; then
+            gh release upload v0.1.0-milestone1 SimplePDF-Milestone1.apk --clobber
+          fi
