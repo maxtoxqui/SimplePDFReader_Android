@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.simplepdf.reader.model.DocumentHighlight
 import com.simplepdf.reader.model.ScrollMode
 import com.simplepdf.reader.model.SearchMatch
 import kotlinx.coroutines.flow.SharedFlow
@@ -62,22 +63,27 @@ fun PdfReflowView(
     strings: ReaderStrings,
     searchQuery: String,
     activeMatch: SearchMatch?,
+    highlights: List<DocumentHighlight>,
+    annotationToolMode: AnnotationToolMode,
     scrollCommands: SharedFlow<ScrollJumpCommand>,
     extractPageText: suspend (Int) -> String,
     onPageChanged: (Int) -> Unit,
     onToggleChrome: () -> Unit,
     onSwitchToOriginalLayout: () -> Unit,
+    onRequestAnnotatePassage: (Int, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val safePageCount = pageCount.coerceAtLeast(1)
     val clampedInitial = initialPage.coerceIn(0, safePageCount - 1)
+    val highlightsByPage = remember(highlights) { highlights.groupBy { it.pageIndex } }
+    val isAnnotating = annotationToolMode != AnnotationToolMode.NONE
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(palette.pageBackground)
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = { onToggleChrome() })
+            .pointerInput(isAnnotating) {
+                detectTapGestures(onTap = { if (!isAnnotating) onToggleChrome() })
             }
     ) {
         when (scrollMode) {
@@ -130,7 +136,7 @@ fun PdfReflowView(
                 ) {
                     items(
                         count = safePageCount,
-                        key = { index -> "reflow_page_$index" }
+                        key = { index -> index }
                     ) { pageIndex ->
                         ReflowPageBlock(
                             pageIndex = pageIndex,
@@ -140,8 +146,14 @@ fun PdfReflowView(
                             strings = strings,
                             searchQuery = searchQuery,
                             isCurrentMatchPage = activeMatch?.pageIndex == pageIndex,
+                            pageHighlights = highlightsByPage[pageIndex].orEmpty(),
+                            isAnnotating = isAnnotating,
                             extractPageText = extractPageText,
+                            onToggleChrome = onToggleChrome,
                             onSwitchToOriginalLayout = onSwitchToOriginalLayout,
+                            onRequestAnnotatePassage = { text ->
+                                onRequestAnnotatePassage(pageIndex, text)
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 700.dp)
@@ -201,8 +213,14 @@ fun PdfReflowView(
                             strings = strings,
                             searchQuery = searchQuery,
                             isCurrentMatchPage = activeMatch?.pageIndex == pageIndex,
+                            pageHighlights = highlightsByPage[pageIndex].orEmpty(),
+                            isAnnotating = isAnnotating,
                             extractPageText = extractPageText,
+                            onToggleChrome = onToggleChrome,
                             onSwitchToOriginalLayout = onSwitchToOriginalLayout,
+                            onRequestAnnotatePassage = { text ->
+                                onRequestAnnotatePassage(pageIndex, text)
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 700.dp)
@@ -223,8 +241,12 @@ private fun ReflowPageBlock(
     strings: ReaderStrings,
     searchQuery: String,
     isCurrentMatchPage: Boolean,
+    pageHighlights: List<DocumentHighlight>,
+    isAnnotating: Boolean,
     extractPageText: suspend (Int) -> String,
+    onToggleChrome: () -> Unit,
     onSwitchToOriginalLayout: () -> Unit,
+    onRequestAnnotatePassage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isLoading by remember(pageIndex) { mutableStateOf(true) }
@@ -319,19 +341,35 @@ private fun ReflowPageBlock(
                             searchQuery,
                             palette.theme,
                             isCurrentMatchPage,
+                            pageHighlights,
                             idx
                         ) {
                             ReaderTextHighlighter.buildHighlightedPlainText(
                                 text = paragraph,
                                 query = searchQuery,
                                 palette = palette,
-                                emphasizeFirstMatch = isCurrentMatchPage
+                                emphasizeFirstMatch = isCurrentMatchPage,
+                                savedHighlights = pageHighlights
                             )
                         }
 
                         Text(
                             text = annotated,
                             softWrap = true,
+                            modifier = Modifier.pointerInput(pageIndex, idx, paragraph, isAnnotating) {
+                                detectTapGestures(
+                                    onTap = {
+                                        if (isAnnotating) {
+                                            onRequestAnnotatePassage(paragraph)
+                                        } else {
+                                            onToggleChrome()
+                                        }
+                                    },
+                                    onLongPress = {
+                                        onRequestAnnotatePassage(paragraph)
+                                    }
+                                )
+                            },
                             style = TextStyle(
                                 fontFamily = FontFamily.Serif,
                                 fontWeight = FontWeight.Normal,

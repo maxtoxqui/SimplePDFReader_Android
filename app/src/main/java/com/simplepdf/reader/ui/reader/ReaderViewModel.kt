@@ -7,12 +7,24 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.simplepdf.reader.data.AnnotationRepository
 import com.simplepdf.reader.data.DocumentRepository
+import com.simplepdf.reader.engine.MarkdownChapterExtractor
 import com.simplepdf.reader.engine.MarkdownEngine
+import com.simplepdf.reader.engine.PdfAnnotationEngine
 import com.simplepdf.reader.engine.PdfDocumentEngine
+import com.simplepdf.reader.model.AnnotationColor
+import com.simplepdf.reader.model.DocumentChapter
+import com.simplepdf.reader.model.DocumentComment
+import com.simplepdf.reader.model.DocumentFlag
+import com.simplepdf.reader.model.DocumentHighlight
 import com.simplepdf.reader.model.DocumentType
 import com.simplepdf.reader.model.FitMode
+import com.simplepdf.reader.model.HighlightKind
+import com.simplepdf.reader.model.NormalizedPoint
+import com.simplepdf.reader.model.NormalizedRect
 import com.simplepdf.reader.model.PdfOpenResult
+import com.simplepdf.reader.model.PdfWordBox
 import com.simplepdf.reader.model.ReadingTheme
 import com.simplepdf.reader.model.SearchMatch
 import com.simplepdf.reader.model.ScrollMode
@@ -43,9 +55,24 @@ enum class ReaderActiveSheet {
     MATCH_LIST
 }
 
+enum class AnnotationToolMode {
+    NONE,
+    WORD_HIGHLIGHT,
+    FREEHAND_MARKER
+}
+
+enum class DocumentDrawerTab {
+    CHAPTERS,
+    HIGHLIGHTS,
+    FLAGS,
+    COMMENTS
+}
+
 enum class ReaderNotice {
     MARKDOWN_SAVED,
-    MARKDOWN_SAVE_FAILED
+    MARKDOWN_SAVE_FAILED,
+    ANNOTATED_PDF_EXPORTED,
+    ANNOTATED_PDF_EXPORT_FAILED
 }
 
 @Immutable
@@ -89,7 +116,27 @@ data class ReaderUiState(
     val mdBlocks: List<MarkdownEngine.MdBlock> = emptyList(),
     val isEditingMarkdown: Boolean = false,
     val isSavingMarkdown: Boolean = false,
-    val notice: ReaderNotice? = null
+    val notice: ReaderNotice? = null,
+    // Milestone 2: Annotations, Chapters, Drawer & Export
+    val highlights: List<DocumentHighlight> = emptyList(),
+    val flags: List<DocumentFlag> = emptyList(),
+    val comments: List<DocumentComment> = emptyList(),
+    val chapters: List<DocumentChapter> = emptyList(),
+    val annotationToolMode: AnnotationToolMode = AnnotationToolMode.NONE,
+    val activeHighlightColor: AnnotationColor = AnnotationColor.GOLD,
+    val isDrawerOpen: Boolean = false,
+    val activeDrawerTab: DocumentDrawerTab = DocumentDrawerTab.CHAPTERS,
+    val selectedHighlightForEdit: DocumentHighlight? = null,
+    val isAddFlagDialogOpen: Boolean = false,
+    val isAddCommentDialogOpen: Boolean = false,
+    val editingFlag: DocumentFlag? = null,
+    val editingComment: DocumentComment? = null,
+    val pendingFlagPageIndex: Int? = null,
+    val pendingFlagExcerpt: String = "",
+    val pendingCommentPageIndex: Int? = null,
+    val pendingCommentExcerpt: String = "",
+    val isExportingAnnotatedPdf: Boolean = false,
+    val showScannedHighlightHint: Boolean = false
 ) {
     val activeSearchMatch: SearchMatch?
         get() = if (currentMatchIndex in searchMatches.indices) {
@@ -106,7 +153,12 @@ class ReaderViewModel(
 ) : ViewModel() {
 
     private val pdfEngine = PdfDocumentEngine(appContext)
+    private val pdfAnnotationEngine = PdfAnnotationEngine(appContext)
+    private val annotationRepository = AnnotationRepository.getInstance(appContext)
     private val extractedPageTextCache = Collections.synchronizedMap(HashMap<Int, String>())
+    private val wordBoxesCache = Collections.synchronizedMap(HashMap<Int, List<PdfWordBox>>())
+
+    private var currentPassword: String? = null
 
     private val _uiState = MutableStateFlow(
         ReaderUiState(
@@ -126,9 +178,37 @@ class ReaderViewModel(
     private var persistJob: Job? = null
     private var searchJob: Job? = null
     private var noticeJob: Job? = null
+    private var chaptersJob: Job? = null
 
     init {
+        observeAnnotations()
         loadDocument(password = null)
+    }
+
+    private fun observeAnnotations() {
+        viewModelScope.launch {
+            annotationRepository.observeHighlights(uriString).collect { list ->
+                _uiState.update { state ->
+                    val refreshedSelected = state.selectedHighlightForEdit?.let { sel ->
+                        list.firstOrNull { it.id == sel.id }
+                    }
+                    state.copy(
+                        highlights = list,
+                        selectedHighlightForEdit = refreshedSelected
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            annotationRepository.observeFlags(uriString).collect { list ->
+                _uiState.update { it.copy(flags = list) }
+            }
+        }
+        viewModelScope.launch {
+            annotationRepository.observeComments(uriString).collect { list ->
+                _uiState.update { it.copy(comments = list) }
+            }
+        }
     }
 
     fun retryOpen() {
@@ -214,6 +294,7 @@ class ReaderViewModel(
 
     private suspend fun openPdfInternal(uri: Uri, password: String?, restoredPage: Int) {
         extractedPageTextCache.clear()
+        wordBoxesCache.clear()
         when (val result = pdfEngine.open(uri, password)) {
             is PdfOpenResult.PasswordRequired -> {
                 _uiState.update {
@@ -242,6 +323,7 @@ class ReaderViewModel(
             }
 
             is PdfOpenResult.Success -> {
+                currentPassword = password
                 val count = result.pageCount.coerceAtLeast(1)
                 val targetPage = restoredPage.coerceIn(0, count - 1)
                 _uiState.update { state ->
@@ -259,6 +341,15 @@ class ReaderViewModel(
                 }
                 _scrollCommands.tryEmit(ScrollJumpCommand(targetIndex = targetPage, animate = false))
                 scheduleReadingStateSave(immediate = true)
+
+                // Extract PDF outline chapters asynchronously so initial render is instant
+                chaptersJob?.cancel()
+                chaptersJob = viewModelScope.launch {
+                    val extracted = runCatching {
+                        pdfAnnotationEngine.extractChapters(uri, password)
+                    }.getOrDefault(emptyList())
+                    _uiState.update { it.copy(chapters = extracted) }
+                }
             }
         }
     }
@@ -267,8 +358,9 @@ class ReaderViewModel(
         val result = MarkdownEngine.loadMarkdown(appContext, uri)
         result.fold(
             onSuccess = { raw ->
-                val blocks = withContext(Dispatchers.Default) {
-                    MarkdownEngine.parseBlocks(raw)
+                val (blocks, chapters) = withContext(Dispatchers.Default) {
+                    val parsed = MarkdownEngine.parseBlocks(raw)
+                    parsed to MarkdownChapterExtractor.extractChapters(parsed)
                 }
                 val count = blocks.size.coerceAtLeast(1)
                 val targetIndex = restoredPage.coerceIn(0, count - 1)
@@ -280,6 +372,7 @@ class ReaderViewModel(
                         errorMessage = null,
                         mdRawContent = raw,
                         mdBlocks = blocks,
+                        chapters = chapters,
                         pageCount = count,
                         currentPage = targetIndex
                     )
@@ -704,8 +797,9 @@ class ReaderViewModel(
             val saveResult = MarkdownEngine.saveMarkdown(appContext, uri, updatedContent)
             saveResult.fold(
                 onSuccess = {
-                    val blocks = withContext(Dispatchers.Default) {
-                        MarkdownEngine.parseBlocks(updatedContent)
+                    val (blocks, chapters) = withContext(Dispatchers.Default) {
+                        val parsed = MarkdownEngine.parseBlocks(updatedContent)
+                        parsed to MarkdownChapterExtractor.extractChapters(parsed)
                     }
                     val count = blocks.size.coerceAtLeast(1)
                     val clampedPage = _uiState.value.currentPage.coerceIn(0, count - 1)
@@ -723,6 +817,7 @@ class ReaderViewModel(
                             isEditingMarkdown = false,
                             mdRawContent = updatedContent,
                             mdBlocks = blocks,
+                            chapters = chapters,
                             pageCount = count,
                             currentPage = clampedPage,
                             searchMatches = refreshedMatches,
@@ -737,6 +832,342 @@ class ReaderViewModel(
                     postNotice(ReaderNotice.MARKDOWN_SAVE_FAILED)
                 }
             )
+        }
+    }
+
+    // --- Milestone 2: Smart Highlighting, Flags, Comments, Drawer & Export ---
+
+    suspend fun getPageWordBoxes(pageIndex: Int): List<PdfWordBox> {
+        if (!_uiState.value.isReady || _uiState.value.docType != DocumentType.PDF) {
+            return emptyList()
+        }
+        wordBoxesCache[pageIndex]?.let { return it }
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return emptyList()
+        val boxes = runCatching {
+            pdfAnnotationEngine.extractPageWordBoxes(uri, pageIndex, currentPassword)
+        }.getOrDefault(emptyList())
+        wordBoxesCache[pageIndex] = boxes
+        return boxes
+    }
+
+    fun toggleAnnotationTool() {
+        _uiState.update { state ->
+            if (state.annotationToolMode == AnnotationToolMode.NONE) {
+                state.copy(
+                    annotationToolMode = AnnotationToolMode.WORD_HIGHLIGHT,
+                    isChromeVisible = true,
+                    activeSheet = ReaderActiveSheet.NONE,
+                    showScannedHighlightHint = false
+                )
+            } else {
+                state.copy(
+                    annotationToolMode = AnnotationToolMode.NONE,
+                    showScannedHighlightHint = false
+                )
+            }
+        }
+    }
+
+    fun setAnnotationToolMode(mode: AnnotationToolMode) {
+        _uiState.update { state ->
+            state.copy(
+                annotationToolMode = mode,
+                activeSheet = ReaderActiveSheet.NONE,
+                showScannedHighlightHint = if (mode != AnnotationToolMode.WORD_HIGHLIGHT) {
+                    false
+                } else {
+                    state.showScannedHighlightHint
+                }
+            )
+        }
+    }
+
+    fun setActiveHighlightColor(color: AnnotationColor) {
+        _uiState.update { it.copy(activeHighlightColor = color) }
+    }
+
+    fun showScannedPageHighlightHint() {
+        _uiState.update { it.copy(showScannedHighlightHint = true) }
+    }
+
+    fun dismissScannedPageHighlightHint() {
+        _uiState.update { it.copy(showScannedHighlightHint = false) }
+    }
+
+    fun openDrawer(tab: DocumentDrawerTab? = null) {
+        _uiState.update { state ->
+            state.copy(
+                isDrawerOpen = true,
+                activeDrawerTab = tab ?: state.activeDrawerTab,
+                activeSheet = ReaderActiveSheet.NONE
+            )
+        }
+    }
+
+    fun closeDrawer() {
+        _uiState.update { it.copy(isDrawerOpen = false) }
+    }
+
+    fun setDrawerTab(tab: DocumentDrawerTab) {
+        _uiState.update { it.copy(activeDrawerTab = tab) }
+    }
+
+    fun addPdfWordHighlight(
+        pageIndex: Int,
+        quotedText: String,
+        rects: List<NormalizedRect>,
+        color: AnnotationColor = _uiState.value.activeHighlightColor
+    ) {
+        if (rects.isEmpty()) return
+        val highlight = DocumentHighlight(
+            documentUri = uriString,
+            pageIndex = pageIndex,
+            kind = HighlightKind.PDF_WORD_BOXES,
+            color = color,
+            quotedText = quotedText.trim(),
+            rects = rects
+        )
+        viewModelScope.launch {
+            runCatching { annotationRepository.addHighlight(highlight) }
+        }
+    }
+
+    fun addPdfFreehandHighlight(
+        pageIndex: Int,
+        path: List<NormalizedPoint>,
+        strokeWidthRatio: Float = 0.024f,
+        color: AnnotationColor = _uiState.value.activeHighlightColor
+    ) {
+        if (path.size < 2) return
+        val highlight = DocumentHighlight(
+            documentUri = uriString,
+            pageIndex = pageIndex,
+            kind = HighlightKind.PDF_FREEHAND,
+            color = color,
+            quotedText = "",
+            freehandPath = path,
+            strokeWidthRatio = strokeWidthRatio
+        )
+        viewModelScope.launch {
+            runCatching { annotationRepository.addHighlight(highlight) }
+        }
+    }
+
+    fun addTextRangeHighlight(
+        pageIndex: Int,
+        quotedText: String,
+        startCharOffset: Int,
+        endCharOffset: Int,
+        color: AnnotationColor = _uiState.value.activeHighlightColor
+    ) {
+        val trimmed = quotedText.trim()
+        if (trimmed.isEmpty()) return
+        val highlight = DocumentHighlight(
+            documentUri = uriString,
+            pageIndex = pageIndex,
+            kind = HighlightKind.TEXT_RANGE,
+            color = color,
+            quotedText = trimmed,
+            startCharOffset = startCharOffset,
+            endCharOffset = endCharOffset
+        )
+        viewModelScope.launch {
+            runCatching { annotationRepository.addHighlight(highlight) }
+        }
+    }
+
+    fun selectHighlightForEdit(highlight: DocumentHighlight?) {
+        _uiState.update { it.copy(selectedHighlightForEdit = highlight) }
+    }
+
+    fun updateHighlightColor(id: Long, color: AnnotationColor) {
+        viewModelScope.launch {
+            runCatching { annotationRepository.updateHighlightColor(id, color) }
+        }
+    }
+
+    fun updateHighlightComment(id: Long, comment: String?) {
+        val cleaned = comment?.trim()?.takeIf { it.isNotEmpty() }
+        viewModelScope.launch {
+            runCatching { annotationRepository.updateHighlightComment(id, cleaned) }
+        }
+    }
+
+    fun deleteHighlight(id: Long) {
+        _uiState.update { state ->
+            if (state.selectedHighlightForEdit?.id == id) {
+                state.copy(selectedHighlightForEdit = null)
+            } else {
+                state
+            }
+        }
+        viewModelScope.launch {
+            runCatching { annotationRepository.deleteHighlight(id) }
+        }
+    }
+
+    fun openAddFlagDialog(
+        pageIndex: Int = _uiState.value.currentPage,
+        excerpt: String = ""
+    ) {
+        _uiState.update {
+            it.copy(
+                isAddFlagDialogOpen = true,
+                editingFlag = null,
+                pendingFlagPageIndex = pageIndex,
+                pendingFlagExcerpt = excerpt.trim()
+            )
+        }
+    }
+
+    fun openEditFlagDialog(flag: DocumentFlag) {
+        _uiState.update {
+            it.copy(
+                isAddFlagDialogOpen = true,
+                editingFlag = flag,
+                pendingFlagPageIndex = flag.pageIndex,
+                pendingFlagExcerpt = flag.excerpt
+            )
+        }
+    }
+
+    fun dismissFlagDialog() {
+        _uiState.update {
+            it.copy(
+                isAddFlagDialogOpen = false,
+                editingFlag = null,
+                pendingFlagPageIndex = null,
+                pendingFlagExcerpt = ""
+            )
+        }
+    }
+
+    fun saveFlag(label: String, color: AnnotationColor) {
+        val cleaned = label.trim()
+        if (cleaned.isEmpty()) return
+        val snapshot = _uiState.value
+        val existing = snapshot.editingFlag
+        val targetPage = (snapshot.pendingFlagPageIndex ?: snapshot.currentPage)
+            .coerceIn(0, (snapshot.pageCount - 1).coerceAtLeast(0))
+        val excerpt = snapshot.pendingFlagExcerpt
+
+        dismissFlagDialog()
+        viewModelScope.launch {
+            runCatching {
+                if (existing != null) {
+                    annotationRepository.updateFlag(existing.id, cleaned, color)
+                } else {
+                    annotationRepository.addFlag(
+                        DocumentFlag(
+                            documentUri = uriString,
+                            pageIndex = targetPage,
+                            label = cleaned,
+                            color = color,
+                            excerpt = excerpt
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteFlag(id: Long) {
+        viewModelScope.launch {
+            runCatching { annotationRepository.deleteFlag(id) }
+        }
+    }
+
+    fun openAddCommentDialog(
+        pageIndex: Int = _uiState.value.currentPage,
+        excerpt: String = ""
+    ) {
+        _uiState.update {
+            it.copy(
+                isAddCommentDialogOpen = true,
+                editingComment = null,
+                pendingCommentPageIndex = pageIndex,
+                pendingCommentExcerpt = excerpt.trim()
+            )
+        }
+    }
+
+    fun openEditCommentDialog(comment: DocumentComment) {
+        _uiState.update {
+            it.copy(
+                isAddCommentDialogOpen = true,
+                editingComment = comment,
+                pendingCommentPageIndex = comment.pageIndex,
+                pendingCommentExcerpt = comment.excerpt
+            )
+        }
+    }
+
+    fun dismissCommentDialog() {
+        _uiState.update {
+            it.copy(
+                isAddCommentDialogOpen = false,
+                editingComment = null,
+                pendingCommentPageIndex = null,
+                pendingCommentExcerpt = ""
+            )
+        }
+    }
+
+    fun saveComment(body: String) {
+        val cleaned = body.trim()
+        if (cleaned.isEmpty()) return
+        val snapshot = _uiState.value
+        val existing = snapshot.editingComment
+        val targetPage = (snapshot.pendingCommentPageIndex ?: snapshot.currentPage)
+            .coerceIn(0, (snapshot.pageCount - 1).coerceAtLeast(0))
+        val excerpt = snapshot.pendingCommentExcerpt
+
+        dismissCommentDialog()
+        viewModelScope.launch {
+            runCatching {
+                if (existing != null) {
+                    annotationRepository.updateComment(existing.id, cleaned)
+                } else {
+                    annotationRepository.addComment(
+                        DocumentComment(
+                            documentUri = uriString,
+                            pageIndex = targetPage,
+                            body = cleaned,
+                            excerpt = excerpt
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteComment(id: Long) {
+        viewModelScope.launch {
+            runCatching { annotationRepository.deleteComment(id) }
+        }
+    }
+
+    fun exportAnnotatedPdf(targetUri: Uri) {
+        val snapshot = _uiState.value
+        if (snapshot.docType != DocumentType.PDF || snapshot.isExportingAnnotatedPdf) return
+        val sourceUri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return
+
+        _uiState.update { it.copy(isExportingAnnotatedPdf = true) }
+        viewModelScope.launch {
+            val result = pdfAnnotationEngine.exportAnnotatedPdf(
+                sourceUri = sourceUri,
+                targetUri = targetUri,
+                highlights = snapshot.highlights,
+                flags = snapshot.flags,
+                comments = snapshot.comments,
+                password = currentPassword
+            )
+            _uiState.update { it.copy(isExportingAnnotatedPdf = false) }
+            if (result.isSuccess) {
+                postNotice(ReaderNotice.ANNOTATED_PDF_EXPORTED)
+            } else {
+                postNotice(ReaderNotice.ANNOTATED_PDF_EXPORT_FAILED)
+            }
         }
     }
 

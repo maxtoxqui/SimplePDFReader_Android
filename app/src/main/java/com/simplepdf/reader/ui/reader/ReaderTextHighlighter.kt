@@ -8,9 +8,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import com.simplepdf.reader.model.DocumentHighlight
 
 /**
- * Safe, offline inline Markdown & case-insensitive search highlighter.
+ * Safe, offline inline Markdown, saved highlight, & case-insensitive search highlighter.
  * Uses [String.indexOf] with `ignoreCase = true` directly on the rendered string so character
  * indices always remain strictly within bounds for Spanish/Unicode text.
  */
@@ -20,44 +21,61 @@ object ReaderTextHighlighter {
         text: String,
         query: String,
         palette: ReaderPalette,
-        emphasizeFirstMatch: Boolean = false
+        emphasizeFirstMatch: Boolean = false,
+        savedHighlights: List<DocumentHighlight> = emptyList()
     ): AnnotatedString {
         val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty() || text.isEmpty()) {
+        if (text.isEmpty() || (trimmedQuery.isEmpty() && savedHighlights.isEmpty())) {
             return AnnotatedString(text)
         }
 
         return buildAnnotatedString {
             append(text)
-            applySearchHighlights(
-                builder = this,
-                renderedText = text,
-                query = trimmedQuery,
-                palette = palette,
-                emphasizeFirstMatch = emphasizeFirstMatch
-            )
+            if (savedHighlights.isNotEmpty()) {
+                applySavedHighlights(
+                    builder = this,
+                    renderedText = text,
+                    savedHighlights = savedHighlights
+                )
+            }
+            if (trimmedQuery.isNotEmpty()) {
+                applySearchHighlights(
+                    builder = this,
+                    renderedText = text,
+                    query = trimmedQuery,
+                    palette = palette,
+                    emphasizeFirstMatch = emphasizeFirstMatch
+                )
+            }
         }
     }
 
     /**
      * Parses lightweight inline Markdown (`**bold**`, `__bold__`, `*italic*`, `` `code` ``,
-     * `~~strike~~`, and `[label](url)`) and overlays search match highlights on top.
+     * `~~strike~~`, and `[label](url)`) and overlays saved highlights and search match highlights.
      */
     fun buildMarkdownAnnotatedText(
         rawInline: String,
         query: String,
         palette: ReaderPalette,
-        emphasizeFirstMatch: Boolean = false
+        emphasizeFirstMatch: Boolean = false,
+        savedHighlights: List<DocumentHighlight> = emptyList()
     ): AnnotatedString {
         if (rawInline.isEmpty()) return AnnotatedString("")
 
         val trimmedQuery = query.trim()
         val hasInlineSyntax = rawInline.indexOfAny(INLINE_MARKERS) >= 0
         if (!hasInlineSyntax) {
-            return if (trimmedQuery.isEmpty()) {
+            return if (trimmedQuery.isEmpty() && savedHighlights.isEmpty()) {
                 AnnotatedString(rawInline)
             } else {
-                buildHighlightedPlainText(rawInline, trimmedQuery, palette, emphasizeFirstMatch)
+                buildHighlightedPlainText(
+                    text = rawInline,
+                    query = trimmedQuery,
+                    palette = palette,
+                    emphasizeFirstMatch = emphasizeFirstMatch,
+                    savedHighlights = savedHighlights
+                )
             }
         }
 
@@ -183,10 +201,19 @@ object ReaderTextHighlighter {
             }
             flushLiteral(len)
 
+            val renderedPlain = plainAccumulator.toString()
+            if (savedHighlights.isNotEmpty()) {
+                applySavedHighlights(
+                    builder = this,
+                    renderedText = renderedPlain,
+                    savedHighlights = savedHighlights
+                )
+            }
+
             if (trimmedQuery.isNotEmpty()) {
                 applySearchHighlights(
                     builder = this,
-                    renderedText = plainAccumulator.toString(),
+                    renderedText = renderedPlain,
                     query = trimmedQuery,
                     palette = palette,
                     emphasizeFirstMatch = emphasizeFirstMatch
@@ -196,6 +223,61 @@ object ReaderTextHighlighter {
     }
 
     private val INLINE_MARKERS = charArrayOf('`', '*', '_', '~', '[')
+
+    private fun applySavedHighlights(
+        builder: AnnotatedString.Builder,
+        renderedText: String,
+        savedHighlights: List<DocumentHighlight>
+    ) {
+        val len = renderedText.length
+        if (len == 0) return
+
+        for (highlight in savedHighlights) {
+            val bg = Color(highlight.color.argb).copy(alpha = 0.36f)
+            val hasValidOffsets = highlight.startCharOffset >= 0 &&
+                highlight.endCharOffset > highlight.startCharOffset &&
+                highlight.startCharOffset < len
+
+            val quote = highlight.quotedText.trim()
+            if (quote.isNotEmpty()) {
+                // Prefer exact match at offset if it matches, otherwise search within this rendered block/paragraph
+                val matchedAtOffset = if (hasValidOffsets) {
+                    val end = highlight.endCharOffset.coerceAtMost(len)
+                    renderedText.substring(highlight.startCharOffset, end)
+                        .equals(quote, ignoreCase = true)
+                } else {
+                    false
+                }
+                if (matchedAtOffset) {
+                    val start = highlight.startCharOffset.coerceIn(0, len)
+                    val end = highlight.endCharOffset.coerceIn(start, len)
+                    if (end > start) {
+                        builder.addStyle(SpanStyle(background = bg), start, end)
+                    }
+                } else {
+                    val found = renderedText.indexOf(quote, ignoreCase = true)
+                    if (found >= 0) {
+                        val end = (found + quote.length).coerceAtMost(len)
+                        if (end > found) {
+                            builder.addStyle(SpanStyle(background = bg), found, end)
+                        }
+                    } else if (hasValidOffsets && renderedText.length >= highlight.endCharOffset) {
+                        builder.addStyle(
+                            SpanStyle(background = bg),
+                            highlight.startCharOffset,
+                            highlight.endCharOffset
+                        )
+                    }
+                }
+            } else if (hasValidOffsets) {
+                val start = highlight.startCharOffset.coerceIn(0, len)
+                val end = highlight.endCharOffset.coerceIn(start, len)
+                if (end > start) {
+                    builder.addStyle(SpanStyle(background = bg), start, end)
+                }
+            }
+        }
+    }
 
     private fun applySearchHighlights(
         builder: AnnotatedString.Builder,

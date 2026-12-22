@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.os.ConfigurationCompat
 import androidx.core.os.LocaleListCompat
+import com.simplepdf.reader.model.BackupSummary
 import com.simplepdf.reader.model.DocumentType
 import com.simplepdf.reader.model.RecentDocument
 import java.text.DateFormat
@@ -81,12 +82,55 @@ data class HomeStrings(
     val themeNaturalDarkDesc: String,
     val themeSepia: String,
     val themeSepiaDesc: String,
+    val backupSectionTitle: String,
+    val backupSectionDescription: String,
+    val backupExportButton: String,
+    val backupRestoreButton: String,
+    val backupExportingStatus: String,
+    val backupRestoringStatus: String,
+    val backupExportFailedMessage: String,
+    val backupRestoreFailedMessage: String,
     val offlineBadgeTitle: String,
     val offlineBadgeSubtitle: String,
     val unsupportedFileMessage: String,
     val errorOpeningFileMessage: String,
     val openingDocumentStatus: String
 ) {
+    fun formatBackupSaved(summary: BackupSummary): String {
+        val counts = formatBackupSummaryCounts(summary)
+        return if (isSpanish) {
+            "Respaldo guardado ($counts)"
+        } else {
+            "Backup saved ($counts)"
+        }
+    }
+
+    fun formatBackupRestored(summary: BackupSummary): String {
+        val counts = formatBackupSummaryCounts(summary)
+        return if (isSpanish) {
+            "Respaldo restaurado ($counts)"
+        } else {
+            "Backup restored ($counts)"
+        }
+    }
+
+    private fun formatBackupSummaryCounts(summary: BackupSummary): String {
+        val docs = summary.documentsCount
+        val highlights = summary.highlightsCount
+        val notes = summary.flagsCount + summary.commentsCount
+        return if (isSpanish) {
+            val docsLabel = if (docs == 1) "1 doc" else "$docs docs"
+            val highlightsLabel = if (highlights == 1) "1 resaltado" else "$highlights resaltados"
+            val notesLabel = if (notes == 1) "1 nota" else "$notes notas"
+            "$docsLabel, $highlightsLabel, $notesLabel"
+        } else {
+            val docsLabel = if (docs == 1) "1 doc" else "$docs docs"
+            val highlightsLabel = if (highlights == 1) "1 highlight" else "$highlights highlights"
+            val notesLabel = if (notes == 1) "1 note" else "$notes notes"
+            "$docsLabel, $highlightsLabel, $notesLabel"
+        }
+    }
+
     fun formatDocumentCount(count: Int): String {
         if (count <= 0) return ""
         return if (isSpanish) {
@@ -202,6 +246,14 @@ private val EnglishHomeStrings = HomeStrings(
     themeNaturalDarkDesc = "Dark canvas, natural colors preserved",
     themeSepia = "Sepia",
     themeSepiaDesc = "Warm vellum eye comfort",
+    backupSectionTitle = "Backup & Restore",
+    backupSectionDescription = "Save or restore your library, reading progress, highlights, flags, and comments in a local offline file.",
+    backupExportButton = "Export Backup",
+    backupRestoreButton = "Restore Backup",
+    backupExportingStatus = "Exporting…",
+    backupRestoringStatus = "Restoring…",
+    backupExportFailedMessage = "Unable to save the backup file. Please try again.",
+    backupRestoreFailedMessage = "Unable to restore backup. Please choose a valid backup file.",
     offlineBadgeTitle = "100% Offline • Realme C53 Optimized",
     offlineBadgeSubtitle = "Zero network permissions. Your documents never leave this device.",
     unsupportedFileMessage = "Please select a PDF (.pdf) or Markdown (.md) document.",
@@ -250,6 +302,14 @@ private val SpanishHomeStrings = HomeStrings(
     themeNaturalDarkDesc = "Fondo oscuro conservando colores reales",
     themeSepia = "Sepia",
     themeSepiaDesc = "Pergamino cálido para descanso visual",
+    backupSectionTitle = "Respaldo y restauración",
+    backupSectionDescription = "Guarda o restaura tu biblioteca, progreso de lectura, resaltados, banderas y comentarios en un archivo local sin conexión.",
+    backupExportButton = "Exportar respaldo",
+    backupRestoreButton = "Restaurar respaldo",
+    backupExportingStatus = "Exportando…",
+    backupRestoringStatus = "Restaurando…",
+    backupExportFailedMessage = "No se pudo guardar el archivo de respaldo. Inténtalo de nuevo.",
+    backupRestoreFailedMessage = "No se pudo restaurar el respaldo. Selecciona un archivo de respaldo válido.",
     offlineBadgeTitle = "100% Sin conexión • Optimizado para Realme C53",
     offlineBadgeSubtitle = "Cero permisos de red. Tus documentos nunca salen de tu dispositivo.",
     unsupportedFileMessage = "Selecciona un documento PDF (.pdf) o Markdown (.md).",

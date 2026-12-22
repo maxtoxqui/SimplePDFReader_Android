@@ -1,6 +1,8 @@
 package com.simplepdf.reader.ui.reader
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -33,6 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -68,6 +73,26 @@ fun ReaderScreen(
     val strings = rememberReaderStrings()
     val palette = ReaderThemeSpec.paletteFor(uiState.readingTheme)
 
+    var pendingPassageToAnnotate by remember { mutableStateOf<Pair<Int, String>?>(null) }
+
+    val exportAnnotatedPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { targetUri ->
+        if (targetUri != null) {
+            viewModel.exportAnnotatedPdf(targetUri)
+        }
+    }
+
+    val launchExportAnnotatedPdf = {
+        val rawName = uiState.displayName.ifBlank { "document" }
+        val baseName = if (rawName.endsWith(".pdf", ignoreCase = true)) {
+            rawName.dropLast(4)
+        } else {
+            rawName
+        }.ifBlank { "document" }
+        exportAnnotatedPdfLauncher.launch("$baseName-annotated.pdf")
+    }
+
     DisposableEffect(viewModel) {
         onDispose {
             viewModel.flushReadingStateNow()
@@ -79,14 +104,19 @@ fun ReaderScreen(
         onNavigateBack()
     }
 
-    // Intercept Back press cleanly for open control panels or active search bar
+    // Intercept Back press cleanly for open drawer, annotation mode, control panels, or search bar
     BackHandler(
         enabled = !uiState.isEditingMarkdown && (
-            uiState.activeSheet != ReaderActiveSheet.NONE ||
+            uiState.isDrawerOpen ||
+                uiState.annotationToolMode != AnnotationToolMode.NONE ||
+                uiState.activeSheet != ReaderActiveSheet.NONE ||
                 uiState.isSearchVisible
             )
     ) {
         when {
+            uiState.isDrawerOpen -> viewModel.closeDrawer()
+            uiState.annotationToolMode != AnnotationToolMode.NONE ->
+                viewModel.setAnnotationToolMode(AnnotationToolMode.NONE)
             uiState.activeSheet != ReaderActiveSheet.NONE -> viewModel.dismissSheet()
             uiState.isSearchVisible -> viewModel.closeSearch()
         }
@@ -117,7 +147,7 @@ fun ReaderScreen(
             }
 
             uiState.isReady -> {
-                val initialIndex = androidx.compose.runtime.remember(uriString, uiState.isReady) {
+                val initialIndex = remember(uriString, uiState.isReady) {
                     uiState.currentPage
                 }
                 when {
@@ -131,10 +161,15 @@ fun ReaderScreen(
                             strings = strings,
                             searchQuery = uiState.searchQuery,
                             activeMatch = uiState.activeSearchMatch,
+                            highlights = uiState.highlights,
+                            annotationToolMode = uiState.annotationToolMode,
                             scrollCommands = viewModel.scrollCommands,
                             onBlockChanged = { viewModel.onViewportPageChanged(it) },
                             onToggleChrome = { viewModel.toggleChrome() },
-                            onStartEditing = { viewModel.setEditingMarkdown(true) }
+                            onStartEditing = { viewModel.setEditingMarkdown(true) },
+                            onRequestAnnotatePassage = { blockIdx, text ->
+                                pendingPassageToAnnotate = blockIdx to text
+                            }
                         )
                     }
 
@@ -148,11 +183,16 @@ fun ReaderScreen(
                             strings = strings,
                             searchQuery = uiState.searchQuery,
                             activeMatch = uiState.activeSearchMatch,
+                            highlights = uiState.highlights,
+                            annotationToolMode = uiState.annotationToolMode,
                             scrollCommands = viewModel.scrollCommands,
                             extractPageText = { pageIdx -> viewModel.getExtractedPageText(pageIdx) },
                             onPageChanged = { viewModel.onViewportPageChanged(it) },
                             onToggleChrome = { viewModel.toggleChrome() },
-                            onSwitchToOriginalLayout = { viewModel.setReflowMode(false) }
+                            onSwitchToOriginalLayout = { viewModel.setReflowMode(false) },
+                            onRequestAnnotatePassage = { pageIdx, text ->
+                                pendingPassageToAnnotate = pageIdx to text
+                            }
                         )
                     }
 
@@ -172,11 +212,17 @@ fun ReaderScreen(
                             searchQuery = uiState.searchQuery,
                             searchMatches = uiState.searchMatches,
                             currentMatchIndex = uiState.currentMatchIndex,
+                            highlights = uiState.highlights,
+                            flags = uiState.flags,
+                            comments = uiState.comments,
+                            annotationToolMode = uiState.annotationToolMode,
+                            activeHighlightColor = uiState.activeHighlightColor,
                             scrollCommands = viewModel.scrollCommands,
                             getPageAspectRatio = { idx -> viewModel.getPageAspectRatio(idx) },
                             renderPdfPage = { idx, widthPx, hiQuality ->
                                 viewModel.renderPdfPage(idx, widthPx, hiQuality)
                             },
+                            getPageWordBoxes = { idx -> viewModel.getPageWordBoxes(idx) },
                             onPageChanged = { viewModel.onViewportPageChanged(it) },
                             onToggleChrome = { viewModel.toggleChrome() },
                             onGestureZoomChanged = { viewModel.onGestureZoomChanged(it) },
@@ -192,18 +238,35 @@ fun ReaderScreen(
                                     pageIndex = uiState.currentPage + delta,
                                     animate = true
                                 )
+                            },
+                            onAddWordHighlight = { pageIdx, quoted, rects ->
+                                viewModel.addPdfWordHighlight(pageIdx, quoted, rects)
+                            },
+                            onAddFreehandHighlight = { pageIdx, path, strokeRatio ->
+                                viewModel.addPdfFreehandHighlight(pageIdx, path, strokeRatio)
+                            },
+                            onTapHighlight = { highlight ->
+                                viewModel.selectHighlightForEdit(highlight)
+                            },
+                            onTapPageAnnotationsBadge = { tab ->
+                                viewModel.openDrawer(tab)
+                            },
+                            onScannedPageNoText = {
+                                viewModel.showScannedPageHighlightHint()
                             }
                         )
                     }
                 }
 
-                // Editorial Top & Bottom Chrome + Floating Control Sheets
+                // Editorial Top & Bottom Chrome + Floating Control Sheets + Highlight Bar
                 if (!uiState.isEditingMarkdown) {
                     ReaderTopToolbar(
                         uiState = uiState,
                         palette = palette,
                         strings = strings,
                         onNavigateBack = navigateBackSafely,
+                        onOpenDrawer = { viewModel.openDrawer() },
+                        onToggleAnnotationTool = { viewModel.toggleAnnotationTool() },
                         onOpenSearch = { viewModel.openSearch() },
                         onToggleSheet = { sheet -> viewModel.setActiveSheet(sheet) },
                         onStartMarkdownEdit = { viewModel.setEditingMarkdown(true) },
@@ -255,6 +318,28 @@ fun ReaderScreen(
                             )
                     )
 
+                    // Floating Highlight / Annotation Bar right above the Bottom Toolbar
+                    ReaderAnnotationBar(
+                        uiState = uiState,
+                        palette = palette,
+                        strings = strings,
+                        onSelectColor = { color -> viewModel.setActiveHighlightColor(color) },
+                        onSelectMode = { mode -> viewModel.setAnnotationToolMode(mode) },
+                        onAddFlag = { viewModel.openAddFlagDialog() },
+                        onAddComment = { viewModel.openAddCommentDialog() },
+                        onDone = { viewModel.setAnnotationToolMode(AnnotationToolMode.NONE) },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(
+                                bottom = when {
+                                    !uiState.isChromeVisible -> 16.dp
+                                    uiState.pageCount > 1 -> 98.dp
+                                    else -> 68.dp
+                                }
+                            )
+                    )
+
                     ReaderBottomToolbar(
                         uiState = uiState,
                         palette = palette,
@@ -269,7 +354,29 @@ fun ReaderScreen(
                     )
                 }
 
-                // Subtle notice toast (e.g. Markdown saved)
+                // Slide-Out Document Drawer (Chapters | Highlights | Flags | Comments + Export PDF)
+                DocumentDrawerOverlay(
+                    visible = uiState.isDrawerOpen && !uiState.isEditingMarkdown,
+                    uiState = uiState,
+                    palette = palette,
+                    strings = strings,
+                    onDismiss = { viewModel.closeDrawer() },
+                    onSelectTab = { tab -> viewModel.setDrawerTab(tab) },
+                    onJumpToPage = { page -> viewModel.jumpToPage(page, animate = true) },
+                    onExportAnnotatedPdf = launchExportAnnotatedPdf,
+                    onSelectHighlightForEdit = { highlight ->
+                        viewModel.selectHighlightForEdit(highlight)
+                    },
+                    onDeleteHighlight = { id -> viewModel.deleteHighlight(id) },
+                    onOpenAddFlag = { viewModel.openAddFlagDialog() },
+                    onEditFlag = { flag -> viewModel.openEditFlagDialog(flag) },
+                    onDeleteFlag = { id -> viewModel.deleteFlag(id) },
+                    onOpenAddComment = { viewModel.openAddCommentDialog() },
+                    onEditComment = { comment -> viewModel.openEditCommentDialog(comment) },
+                    onDeleteComment = { id -> viewModel.deleteComment(id) }
+                )
+
+                // Subtle notice toast (e.g. Markdown saved, Annotated PDF exported)
                 AnimatedVisibility(
                     visible = uiState.notice != null,
                     enter = fadeIn(),
@@ -282,9 +389,12 @@ fun ReaderScreen(
                     val noticeLabel = when (uiState.notice) {
                         ReaderNotice.MARKDOWN_SAVED -> strings.markdownSavedMessage
                         ReaderNotice.MARKDOWN_SAVE_FAILED -> strings.markdownSaveErrorMessage
+                        ReaderNotice.ANNOTATED_PDF_EXPORTED -> strings.annotatedPdfExportedMessage
+                        ReaderNotice.ANNOTATED_PDF_EXPORT_FAILED -> strings.annotatedPdfExportFailedMessage
                         null -> ""
                     }
-                    val isErrorNotice = uiState.notice == ReaderNotice.MARKDOWN_SAVE_FAILED
+                    val isErrorNotice = uiState.notice == ReaderNotice.MARKDOWN_SAVE_FAILED ||
+                        uiState.notice == ReaderNotice.ANNOTATED_PDF_EXPORT_FAILED
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = palette.chromeBackground,
@@ -363,6 +473,90 @@ fun ReaderScreen(
                 strings = strings,
                 onSelectMatch = { index -> viewModel.selectSearchMatch(index) },
                 onDismiss = { viewModel.dismissSheet() }
+            )
+        }
+
+        // Highlight Quick-Action dialog (Change Color, Add/Edit Comment, Delete)
+        val selectedHighlight = uiState.selectedHighlightForEdit
+        if (selectedHighlight != null && uiState.isReady) {
+            HighlightQuickActionDialog(
+                highlight = selectedHighlight,
+                palette = palette,
+                strings = strings,
+                onChangeColor = { color ->
+                    viewModel.updateHighlightColor(selectedHighlight.id, color)
+                },
+                onSaveComment = { note ->
+                    viewModel.updateHighlightComment(selectedHighlight.id, note)
+                },
+                onDelete = {
+                    viewModel.deleteHighlight(selectedHighlight.id)
+                },
+                onDismiss = { viewModel.selectHighlightForEdit(null) }
+            )
+        }
+
+        // Add / Edit Flag dialog
+        if (uiState.isAddFlagDialogOpen && uiState.isReady) {
+            FlagEditorDialog(
+                editingFlag = uiState.editingFlag,
+                pageIndex = uiState.pendingFlagPageIndex ?: uiState.currentPage,
+                docType = uiState.docType,
+                excerpt = uiState.pendingFlagExcerpt,
+                initialColor = uiState.activeHighlightColor,
+                palette = palette,
+                strings = strings,
+                onSave = { label, color -> viewModel.saveFlag(label, color) },
+                onDismiss = { viewModel.dismissFlagDialog() }
+            )
+        }
+
+        // Add / Edit Comment dialog
+        if (uiState.isAddCommentDialogOpen && uiState.isReady) {
+            CommentEditorDialog(
+                editingComment = uiState.editingComment,
+                pageIndex = uiState.pendingCommentPageIndex ?: uiState.currentPage,
+                docType = uiState.docType,
+                excerpt = uiState.pendingCommentExcerpt,
+                palette = palette,
+                strings = strings,
+                onSave = { body -> viewModel.saveComment(body) },
+                onDismiss = { viewModel.dismissCommentDialog() }
+            )
+        }
+
+        // Annotate Passage dialog for Markdown & PDF Reflow
+        val passageTarget = pendingPassageToAnnotate
+        if (passageTarget != null && uiState.isReady) {
+            AnnotatePassageDialog(
+                passageText = passageTarget.second,
+                pageIndex = passageTarget.first,
+                docType = uiState.docType,
+                initialColor = uiState.activeHighlightColor,
+                palette = palette,
+                strings = strings,
+                onHighlight = { quoted, startChar, endChar, color ->
+                    viewModel.addTextRangeHighlight(
+                        pageIndex = passageTarget.first,
+                        quotedText = quoted,
+                        startCharOffset = startChar,
+                        endCharOffset = endChar,
+                        color = color
+                    )
+                },
+                onAddFlag = { excerpt ->
+                    viewModel.openAddFlagDialog(
+                        pageIndex = passageTarget.first,
+                        excerpt = excerpt
+                    )
+                },
+                onAddComment = { excerpt ->
+                    viewModel.openAddCommentDialog(
+                        pageIndex = passageTarget.first,
+                        excerpt = excerpt
+                    )
+                },
+                onDismiss = { pendingPassageToAnnotate = null }
             )
         }
     }

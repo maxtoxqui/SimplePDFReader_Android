@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MoreVert
@@ -43,8 +44,10 @@ import androidx.compose.material.icons.outlined.OfflinePin
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,6 +71,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -1167,12 +1171,21 @@ fun PreferencesBottomSheet(
     onSelectLanguage: (AppLanguageOption) -> Unit,
     defaultReadingTheme: ReadingTheme,
     onSelectDefaultTheme: (ReadingTheme) -> Unit,
+    isExportingBackup: Boolean,
+    isRestoringBackup: Boolean,
+    onExportBackup: () -> Unit,
+    onRestoreBackup: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isBackupBusy = isExportingBackup || isRestoringBackup
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            if (!isBackupBusy) {
+                onDismiss()
+            }
+        },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -1295,6 +1308,66 @@ fun PreferencesBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(22.dp))
+            HorizontalDivider(
+                thickness = 0.75.dp,
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Local Backup & Restore section
+            Text(
+                text = strings.backupSectionTitle.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.1.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = strings.backupSectionDescription,
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                BackupActionButton(
+                    label = if (isExportingBackup) {
+                        strings.backupExportingStatus
+                    } else {
+                        strings.backupExportButton
+                    },
+                    icon = Icons.Outlined.Download,
+                    isBusy = isExportingBackup,
+                    enabled = !isBackupBusy,
+                    isTonal = true,
+                    onClick = onExportBackup,
+                    modifier = Modifier.weight(1f)
+                )
+                BackupActionButton(
+                    label = if (isRestoringBackup) {
+                        strings.backupRestoringStatus
+                    } else {
+                        strings.backupRestoreButton
+                    },
+                    icon = Icons.Outlined.Upload,
+                    isBusy = isRestoringBackup,
+                    enabled = !isBackupBusy,
+                    isTonal = false,
+                    onClick = onRestoreBackup,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(22.dp))
 
             // Offline Guarantee Badge
             Surface(
@@ -1337,6 +1410,83 @@ fun PreferencesBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(18.dp))
+        }
+    }
+}
+
+@Composable
+private fun BackupActionButton(
+    label: String,
+    icon: ImageVector,
+    isBusy: Boolean,
+    enabled: Boolean,
+    isTonal: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = when {
+        isTonal -> MaterialTheme.colorScheme.primaryContainer.copy(
+            alpha = if (enabled || isBusy) 0.48f else 0.25f
+        )
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val borderColor = when {
+        isTonal -> MaterialTheme.colorScheme.primary.copy(
+            alpha = if (enabled || isBusy) 0.45f else 0.22f
+        )
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+    val contentColor = when {
+        isTonal -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurface
+    }.copy(alpha = if (enabled || isBusy) 1f else 0.5f)
+
+    val iconTint = when {
+        isTonal -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }.copy(alpha = if (enabled || isBusy) 1f else 0.5f)
+
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(9.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = modifier.height(44.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (isBusy) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(15.dp),
+                    strokeWidth = 1.75.dp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

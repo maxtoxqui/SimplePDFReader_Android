@@ -30,10 +30,15 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.BorderColor
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -45,6 +50,7 @@ import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.ButtonDefaults
@@ -82,6 +88,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.simplepdf.reader.model.AnnotationColor
 import com.simplepdf.reader.model.DocumentType
 import com.simplepdf.reader.model.FitMode
 import com.simplepdf.reader.model.ReadingTheme
@@ -94,6 +101,8 @@ fun ReaderTopToolbar(
     palette: ReaderPalette,
     strings: ReaderStrings,
     onNavigateBack: () -> Unit,
+    onOpenDrawer: () -> Unit,
+    onToggleAnnotationTool: () -> Unit,
     onOpenSearch: () -> Unit,
     onToggleSheet: (ReaderActiveSheet) -> Unit,
     onStartMarkdownEdit: () -> Unit,
@@ -113,10 +122,13 @@ fun ReaderTopToolbar(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.size(40.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = strings.navigateBack,
@@ -124,10 +136,21 @@ fun ReaderTopToolbar(
                         )
                     }
 
+                    IconButton(
+                        onClick = onOpenDrawer,
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.MenuBook,
+                            contentDescription = strings.openDocumentDrawer,
+                            tint = if (uiState.isDrawerOpen) palette.accent else palette.primaryInk
+                        )
+                    }
+
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 6.dp)
+                            .padding(horizontal = 4.dp)
                     ) {
                         Text(
                             text = uiState.displayName,
@@ -136,7 +159,7 @@ fun ReaderTopToolbar(
                             style = TextStyle(
                                 fontFamily = FontFamily.Serif,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 16.sp,
+                                fontSize = 15.5.sp,
                                 color = palette.primaryInk
                             )
                         )
@@ -157,8 +180,27 @@ fun ReaderTopToolbar(
                         )
                     }
 
+                    // Highlighter / Annotation tool toggle
+                    IconButton(
+                        onClick = onToggleAnnotationTool,
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.BorderColor,
+                            contentDescription = strings.highlightTool,
+                            tint = if (uiState.annotationToolMode != AnnotationToolMode.NONE) {
+                                Color(uiState.activeHighlightColor.argb)
+                            } else {
+                                palette.primaryInk
+                            }
+                        )
+                    }
+
                     if (uiState.docType == DocumentType.MARKDOWN) {
-                        IconButton(onClick = onStartMarkdownEdit) {
+                        IconButton(
+                            onClick = onStartMarkdownEdit,
+                            modifier = Modifier.size(38.dp)
+                        ) {
                             Icon(
                                 imageVector = Icons.Outlined.Edit,
                                 contentDescription = strings.editMarkdown,
@@ -167,7 +209,10 @@ fun ReaderTopToolbar(
                         }
                     }
 
-                    IconButton(onClick = onOpenSearch) {
+                    IconButton(
+                        onClick = onOpenSearch,
+                        modifier = Modifier.size(38.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Outlined.Search,
                             contentDescription = strings.searchDocument,
@@ -176,7 +221,8 @@ fun ReaderTopToolbar(
                     }
 
                     IconButton(
-                        onClick = { onToggleSheet(ReaderActiveSheet.TYPOGRAPHY) }
+                        onClick = { onToggleSheet(ReaderActiveSheet.TYPOGRAPHY) },
+                        modifier = Modifier.size(38.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.FormatSize,
@@ -193,7 +239,8 @@ fun ReaderTopToolbar(
 
                     if (uiState.docType == DocumentType.PDF && !uiState.isReflowMode) {
                         IconButton(
-                            onClick = { onToggleSheet(ReaderActiveSheet.ZOOM_AND_LOCK) }
+                            onClick = { onToggleSheet(ReaderActiveSheet.ZOOM_AND_LOCK) },
+                            modifier = Modifier.size(38.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ZoomIn,
@@ -210,7 +257,8 @@ fun ReaderTopToolbar(
                     }
 
                     IconButton(
-                        onClick = { onToggleSheet(ReaderActiveSheet.THEME_AND_FLOW) }
+                        onClick = { onToggleSheet(ReaderActiveSheet.THEME_AND_FLOW) },
+                        modifier = Modifier.size(38.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Tune,
@@ -224,6 +272,280 @@ fun ReaderTopToolbar(
                     }
                 }
                 HorizontalDivider(thickness = 0.8.dp, color = palette.hairline)
+            }
+        }
+    }
+}
+
+/**
+ * Slim, floating Milestone 2 Highlight Bar shown above the bottom bar whenever the Highlighter tool
+ * is toggled ON: 5 editorial color dots, Word Snap vs Marker Pen mode toggle (for original PDFs),
+ * quick + Flag and + Comment buttons, and a Done (✓) pill button.
+ */
+@Composable
+fun ReaderAnnotationBar(
+    uiState: ReaderUiState,
+    palette: ReaderPalette,
+    strings: ReaderStrings,
+    onSelectColor: (AnnotationColor) -> Unit,
+    onSelectMode: (AnnotationToolMode) -> Unit,
+    onAddFlag: () -> Unit,
+    onAddComment: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isActive = uiState.annotationToolMode != AnnotationToolMode.NONE
+    val isOriginalPdf = uiState.docType == DocumentType.PDF && !uiState.isReflowMode
+
+    AnimatedVisibility(
+        visible = isActive,
+        enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Inline hint when user drags Word Snap on a scanned PDF page without selectable text
+            AnimatedVisibility(visible = isOriginalPdf && uiState.showScannedHighlightHint) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.chromeBackground,
+                    border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.65f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = strings.scannedPdfHighlightHint,
+                            modifier = Modifier.weight(1f),
+                            style = TextStyle(
+                                fontFamily = FontFamily.SansSerif,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                color = palette.primaryInk
+                            )
+                        )
+                        Surface(
+                            onClick = { onSelectMode(AnnotationToolMode.FREEHAND_MARKER) },
+                            shape = RoundedCornerShape(14.dp),
+                            color = palette.accent
+                        ) {
+                            Text(
+                                text = strings.switchToMarkerAction,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                style = TextStyle(
+                                    fontFamily = FontFamily.SansSerif,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.5.sp,
+                                    color = palette.onAccent
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Main floating Highlight Bar
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = palette.chromeBackground,
+                border = BorderStroke(1.dp, palette.hairline),
+                shadowElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Row 1: 5 color dots + Flag + Comment + Done (✓)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AnnotationColor.entries.forEach { color ->
+                                val selected = uiState.activeHighlightColor == color
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(color.argb))
+                                        .border(
+                                            width = if (selected) 2.2.dp else 1.dp,
+                                            color = if (selected) palette.primaryInk else palette.hairline,
+                                            shape = CircleShape
+                                        )
+                                        .clickable { onSelectColor(color) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Check,
+                                            contentDescription = strings.colorLabel(color),
+                                            tint = Color(0xFF191816),
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = onAddFlag,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Flag,
+                                    contentDescription = strings.addFlagAction,
+                                    tint = palette.primaryInk,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = onAddComment,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.Comment,
+                                    contentDescription = strings.addCommentAction,
+                                    tint = palette.primaryInk,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            Surface(
+                                onClick = onDone,
+                                shape = RoundedCornerShape(16.dp),
+                                color = palette.accent
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Check,
+                                        contentDescription = strings.doneAction,
+                                        tint = palette.onAccent,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = strings.doneAction,
+                                        style = TextStyle(
+                                            fontFamily = FontFamily.SansSerif,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp,
+                                            color = palette.onAccent
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Row 2: PDF mode toggle (Word Snap vs Marker Pen) OR text-mode tap hint
+                    if (isOriginalPdf) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val isWordSnap = uiState.annotationToolMode == AnnotationToolMode.WORD_HIGHLIGHT
+                            Surface(
+                                onClick = { onSelectMode(AnnotationToolMode.WORD_HIGHLIGHT) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isWordSnap) palette.accentContainer else palette.elevatedSurface,
+                                border = BorderStroke(
+                                    0.8.dp,
+                                    if (isWordSnap) palette.accent else palette.hairline
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.TextFields,
+                                        contentDescription = null,
+                                        tint = if (isWordSnap) palette.onAccentContainer else palette.secondaryInk,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = strings.wordSnapMode,
+                                        style = TextStyle(
+                                            fontFamily = FontFamily.SansSerif,
+                                            fontWeight = if (isWordSnap) FontWeight.SemiBold else FontWeight.Medium,
+                                            fontSize = 12.sp,
+                                            color = if (isWordSnap) palette.onAccentContainer else palette.primaryInk
+                                        )
+                                    )
+                                }
+                            }
+
+                            val isMarker = uiState.annotationToolMode == AnnotationToolMode.FREEHAND_MARKER
+                            Surface(
+                                onClick = { onSelectMode(AnnotationToolMode.FREEHAND_MARKER) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isMarker) palette.accentContainer else palette.elevatedSurface,
+                                border = BorderStroke(
+                                    0.8.dp,
+                                    if (isMarker) palette.accent else palette.hairline
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Draw,
+                                        contentDescription = null,
+                                        tint = if (isMarker) palette.onAccentContainer else palette.secondaryInk,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = strings.markerPenMode,
+                                        style = TextStyle(
+                                            fontFamily = FontFamily.SansSerif,
+                                            fontWeight = if (isMarker) FontWeight.SemiBold else FontWeight.Medium,
+                                            fontSize = 12.sp,
+                                            color = if (isMarker) palette.onAccentContainer else palette.primaryInk
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = strings.tapPassageToAnnotateHint,
+                            style = TextStyle(
+                                fontFamily = FontFamily.SansSerif,
+                                fontSize = 11.5.sp,
+                                color = palette.secondaryInk
+                            )
+                        )
+                    }
+                }
             }
         }
     }

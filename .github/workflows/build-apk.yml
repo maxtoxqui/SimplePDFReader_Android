@@ -44,23 +44,26 @@ jobs:
       - name: Assemble Optimized Release APK
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Prepare SimplePDF-Milestone1 APK
+      - name: Prepare SimplePDF-Milestone2 APK
         run: |
-          cp app/build/outputs/apk/release/app-release.apk SimplePDF-Milestone1.apk
-          cp app/build/outputs/apk/release/app-release.apk SimplePDF-Milestone1-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk SimplePDF-Milestone2.apk
 
-      - name: Upload SimplePDF-Milestone1-debug.apk
+      - name: Upload SimplePDF-Milestone2.apk
         uses: actions/upload-artifact@v4
         with:
-          name: SimplePDF-Milestone1-debug.apk
-          path: SimplePDF-Milestone1-debug.apk
+          name: SimplePDF-Milestone2.apk
+          path: SimplePDF-Milestone2.apk
           if-no-files-found: error
 
-      - name: Attach SimplePDF-Milestone1.apk to v0.1.0-milestone1 release
+      - name: Attach SimplePDF-Milestone2.apk to v0.2.0-milestone2 release
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.1.0-milestone1 > /dev/null 2>&1; then
-            gh release upload v0.1.0-milestone1 SimplePDF-Milestone1.apk --clobber
+          if gh release view v0.2.0-milestone2 > /dev/null 2>&1; then
+            gh release upload v0.2.0-milestone2 SimplePDF-Milestone2.apk --clobber
+          else
+            gh release create v0.2.0-milestone2 SimplePDF-Milestone2.apk \
+              --title "Simple PDF — Milestone 2 (Highlights, Flags, Comments, Drawer & Backup)" \
+              --notes "Milestone 2 build for Realme C53 (Android 15). Adds 5-color Word-Snap & Finger-Draw highlighting, customizable Flags, Comments, 4-tab Slide-Out Document Drawer (Chapters / Highlights / Flags / Comments), Export Annotated PDF Copy, and Local JSON Backup & Restore."
           fi

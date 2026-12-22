@@ -51,13 +51,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.simplepdf.reader.data.BackupManager
 import com.simplepdf.reader.data.DocumentRepository
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 private val SupportedPickerMimeTypes = arrayOf(
     "application/pdf",
     "text/markdown",
     "text/x-markdown",
+    "text/plain",
+    "application/octet-stream",
+    "*/*"
+)
+
+private val BackupPickerMimeTypes = arrayOf(
+    "application/json",
     "text/plain",
     "application/octet-stream",
     "*/*"
@@ -89,6 +98,92 @@ fun HomeScreen(
 
     val strings = rememberHomeStrings(currentLanguageOption)
     var showPreferencesSheet by rememberSaveable { mutableStateOf(false) }
+    var isExportingBackup by remember { mutableStateOf(false) }
+    var isRestoringBackup by remember { mutableStateOf(false) }
+    val isBackupBusy = isExportingBackup || isRestoringBackup
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { targetUri: Uri? ->
+        if (targetUri != null) {
+            coroutineScope.launch {
+                isExportingBackup = true
+                val result = try {
+                    BackupManager.getInstance(context.applicationContext)
+                        .exportBackupToUri(targetUri)
+                } finally {
+                    isExportingBackup = false
+                }
+                showPreferencesSheet = false
+                val message = result.fold(
+                    onSuccess = { summary -> strings.formatBackupSaved(summary) },
+                    onFailure = { strings.backupExportFailedMessage }
+                )
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                    message = message,
+                    duration = SnackbarDuration.Long
+                )
+            }
+        }
+    }
+
+    val restoreBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { sourceUri: Uri? ->
+        if (sourceUri != null) {
+            coroutineScope.launch {
+                isRestoringBackup = true
+                val result = try {
+                    BackupManager.getInstance(context.applicationContext)
+                        .importBackupFromUri(sourceUri)
+                } finally {
+                    isRestoringBackup = false
+                }
+                if (result.isSuccess) {
+                    viewModel.refreshDefaultReadingTheme()
+                }
+                showPreferencesSheet = false
+                val message = result.fold(
+                    onSuccess = { summary -> strings.formatBackupRestored(summary) },
+                    onFailure = { strings.backupRestoreFailedMessage }
+                )
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                    message = message,
+                    duration = SnackbarDuration.Long
+                )
+            }
+        }
+    }
+
+    val launchExportBackup: () -> Unit = {
+        if (!isBackupBusy) {
+            val suggestedFilename = "SimplePDF-Backup-${LocalDate.now()}.json"
+            runCatching {
+                exportBackupLauncher.launch(suggestedFilename)
+            }.onFailure {
+                coroutineScope.launch {
+                    showPreferencesSheet = false
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(
+                        message = strings.backupExportFailedMessage,
+                        duration = SnackbarDuration.Short
+                    )
+                }
+            }
+        }
+    }
+
+    val launchRestoreBackup: () -> Unit = {
+        if (!isBackupBusy) {
+            runCatching {
+                restoreBackupLauncher.launch(BackupPickerMimeTypes)
+            }.onFailure {
+                runCatching { restoreBackupLauncher.launch(arrayOf("*/*")) }
+            }
+        }
+    }
 
     val openDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -377,6 +472,10 @@ fun HomeScreen(
             onSelectDefaultTheme = { theme ->
                 viewModel.onSetDefaultReadingTheme(theme)
             },
+            isExportingBackup = isExportingBackup,
+            isRestoringBackup = isRestoringBackup,
+            onExportBackup = launchExportBackup,
+            onRestoreBackup = launchRestoreBackup,
             onDismiss = { showPreferencesSheet = false }
         )
     }

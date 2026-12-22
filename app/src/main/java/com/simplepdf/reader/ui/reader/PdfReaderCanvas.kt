@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,6 +18,7 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,9 +43,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lock
@@ -58,6 +62,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -67,9 +72,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -83,10 +95,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.simplepdf.reader.model.AnnotationColor
+import com.simplepdf.reader.model.DocumentComment
+import com.simplepdf.reader.model.DocumentFlag
+import com.simplepdf.reader.model.DocumentHighlight
 import com.simplepdf.reader.model.FitMode
+import com.simplepdf.reader.model.HighlightKind
+import com.simplepdf.reader.model.NormalizedPoint
+import com.simplepdf.reader.model.NormalizedRect
+import com.simplepdf.reader.model.PdfWordBox
 import com.simplepdf.reader.model.ScrollMode
 import com.simplepdf.reader.model.SearchMatch
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -113,9 +136,15 @@ fun PdfReaderCanvas(
     searchQuery: String,
     searchMatches: List<SearchMatch>,
     currentMatchIndex: Int,
+    highlights: List<DocumentHighlight>,
+    flags: List<DocumentFlag>,
+    comments: List<DocumentComment>,
+    annotationToolMode: AnnotationToolMode,
+    activeHighlightColor: AnnotationColor,
     scrollCommands: SharedFlow<ScrollJumpCommand>,
     getPageAspectRatio: (Int) -> Float,
     renderPdfPage: suspend (Int, Int, Boolean) -> Bitmap?,
+    getPageWordBoxes: suspend (Int) -> List<PdfWordBox>,
     onPageChanged: (Int) -> Unit,
     onToggleChrome: () -> Unit,
     onGestureZoomChanged: (Float) -> Unit,
@@ -125,6 +154,11 @@ fun PdfReaderCanvas(
     onNextMatch: () -> Unit,
     onOpenMatchList: () -> Unit,
     onStepPage: (Int) -> Unit,
+    onAddWordHighlight: (Int, String, List<NormalizedRect>) -> Unit,
+    onAddFreehandHighlight: (Int, List<NormalizedPoint>, Float) -> Unit,
+    onTapHighlight: (DocumentHighlight) -> Unit,
+    onTapPageAnnotationsBadge: (DocumentDrawerTab) -> Unit,
+    onScannedPageNoText: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val safePageCount = pageCount.coerceAtLeast(1)
@@ -132,6 +166,11 @@ fun PdfReaderCanvas(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val flingDecay = rememberSplineBasedDecay<Float>()
+
+    val highlightsByPage = remember(highlights) { highlights.groupBy { it.pageIndex } }
+    val flagsByPage = remember(flags) { flags.groupBy { it.pageIndex } }
+    val commentsByPage = remember(comments) { comments.groupBy { it.pageIndex } }
+    val isAnnotating = annotationToolMode != AnnotationToolMode.NONE
 
     BoxWithConstraints(
         modifier = modifier
@@ -200,13 +239,18 @@ fun PdfReaderCanvas(
                     }
                 }
 
+                val isAnnotatingState by rememberUpdatedState(isAnnotating)
+
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .pointerInput(Unit) {
                             detectTapGestures(
-                                onTap = { onToggleChrome() },
+                                onTap = {
+                                    if (!isAnnotatingState) onToggleChrome()
+                                },
                                 onDoubleTap = { tapOffset ->
+                                    if (isAnnotatingState) return@detectTapGestures
                                     val zoomingIn = abs(currentZoomState - 1.0f) <= 0.08f
                                     onDoubleTapZoom()
                                     if (zoomingIn && !currentHorizontalLockState) {
@@ -306,6 +350,7 @@ fun PdfReaderCanvas(
                                     } else if (
                                         pressedCount == 1 &&
                                         !canceled &&
+                                        !isAnnotatingState &&
                                         currentZoomState > 1.01f &&
                                         !currentHorizontalLockState &&
                                         currentMaxPanXState > 0.5f
@@ -366,6 +411,7 @@ fun PdfReaderCanvas(
                 ) {
                     LazyColumn(
                         state = listState,
+                        userScrollEnabled = !isAnnotating,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             top = 64.dp,
@@ -434,12 +480,29 @@ fun PdfReaderCanvas(
                                     zoomScale = zoomScale,
                                     stretchToBounds = stretchZoomToScreen,
                                     palette = palette,
+                                    pageHighlights = highlightsByPage[pageIndex].orEmpty(),
+                                    pageFlags = flagsByPage[pageIndex].orEmpty(),
+                                    pageComments = commentsByPage[pageIndex].orEmpty(),
+                                    annotationToolMode = annotationToolMode,
+                                    activeHighlightColor = activeHighlightColor,
                                     renderPdfPage = renderPdfPage,
+                                    getPageWordBoxes = getPageWordBoxes,
                                     onExactAspectRatio = { exact ->
                                         if (abs(exact - measuredAspect) > 0.01f) {
                                             measuredAspect = exact
                                         }
                                     },
+                                    onAddWordHighlight = { quoted, rects ->
+                                        onAddWordHighlight(pageIndex, quoted, rects)
+                                    },
+                                    onAddFreehandHighlight = { path, strokeRatio ->
+                                        onAddFreehandHighlight(pageIndex, path, strokeRatio)
+                                    },
+                                    onTapHighlight = onTapHighlight,
+                                    onTapPageAnnotationsBadge = onTapPageAnnotationsBadge,
+                                    onToggleChrome = onToggleChrome,
+                                    onDoubleTapZoom = onDoubleTapZoom,
+                                    onScannedPageNoText = onScannedPageNoText,
                                     modifier = sizeModifier
                                 )
                             }
@@ -483,9 +546,11 @@ fun PdfReaderCanvas(
                     }
                 }
 
+                val isAnnotatingState by rememberUpdatedState(isAnnotating)
+
                 HorizontalPager(
                     state = pagerState,
-                    userScrollEnabled = zoomScale <= 1.02f,
+                    userScrollEnabled = zoomScale <= 1.02f && !isAnnotating,
                     beyondViewportPageCount = 1,
                     modifier = Modifier.fillMaxSize()
                 ) { pageIndex ->
@@ -524,8 +589,11 @@ fun PdfReaderCanvas(
                             .fillMaxSize()
                             .pointerInput(pageIndex) {
                                 detectTapGestures(
-                                    onTap = { onToggleChrome() },
+                                    onTap = {
+                                        if (!isAnnotatingState) onToggleChrome()
+                                    },
                                     onDoubleTap = { tapOffset ->
+                                        if (isAnnotatingState) return@detectTapGestures
                                         val zoomingIn = abs(currentZoomState - 1.0f) <= 0.08f
                                         onDoubleTapZoom()
                                         if (!zoomingIn) {
@@ -600,7 +668,11 @@ fun PdfReaderCanvas(
                                             event.changes.forEach { ch ->
                                                 if (ch.positionChanged()) ch.consume()
                                             }
-                                        } else if (pressedCount == 1 && currentZoomState > 1.02f) {
+                                        } else if (
+                                            pressedCount == 1 &&
+                                            !isAnnotatingState &&
+                                            currentZoomState > 1.02f
+                                        ) {
                                             val panChange = event.calculatePan()
                                             panAccum += panChange
                                             if (!isPanningPage && panAccum.getDistance() > touchSlop) {
@@ -648,12 +720,29 @@ fun PdfReaderCanvas(
                             zoomScale = zoomScale,
                             stretchToBounds = stretchZoomToScreen,
                             palette = palette,
+                            pageHighlights = highlightsByPage[pageIndex].orEmpty(),
+                            pageFlags = flagsByPage[pageIndex].orEmpty(),
+                            pageComments = commentsByPage[pageIndex].orEmpty(),
+                            annotationToolMode = annotationToolMode,
+                            activeHighlightColor = activeHighlightColor,
                             renderPdfPage = renderPdfPage,
+                            getPageWordBoxes = getPageWordBoxes,
                             onExactAspectRatio = { exact ->
                                 if (abs(exact - measuredAspect) > 0.01f) {
                                     measuredAspect = exact
                                 }
                             },
+                            onAddWordHighlight = { quoted, rects ->
+                                onAddWordHighlight(pageIndex, quoted, rects)
+                            },
+                            onAddFreehandHighlight = { path, strokeRatio ->
+                                onAddFreehandHighlight(pageIndex, path, strokeRatio)
+                            },
+                            onTapHighlight = onTapHighlight,
+                            onTapPageAnnotationsBadge = onTapPageAnnotationsBadge,
+                            onToggleChrome = onToggleChrome,
+                            onDoubleTapZoom = onDoubleTapZoom,
+                            onScannedPageNoText = onScannedPageNoText,
                             modifier = Modifier
                                 .width(baseWidthDp)
                                 .height(baseHeightDp)
@@ -801,14 +890,33 @@ private fun PdfRenderedPageItem(
     zoomScale: Float,
     stretchToBounds: Boolean,
     palette: ReaderPalette,
+    pageHighlights: List<DocumentHighlight>,
+    pageFlags: List<DocumentFlag>,
+    pageComments: List<DocumentComment>,
+    annotationToolMode: AnnotationToolMode,
+    activeHighlightColor: AnnotationColor,
     renderPdfPage: suspend (Int, Int, Boolean) -> Bitmap?,
+    getPageWordBoxes: suspend (Int) -> List<PdfWordBox>,
     onExactAspectRatio: (Float) -> Unit,
+    onAddWordHighlight: (String, List<NormalizedRect>) -> Unit,
+    onAddFreehandHighlight: (List<NormalizedPoint>, Float) -> Unit,
+    onTapHighlight: (DocumentHighlight) -> Unit,
+    onTapPageAnnotationsBadge: (DocumentDrawerTab) -> Unit,
+    onToggleChrome: () -> Unit,
+    onDoubleTapZoom: () -> Unit,
+    onScannedPageNoText: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val safeBaseWidth = renderBaseWidthPx.coerceAtLeast(240)
     var baseBitmap by remember(pageIndex) { mutableStateOf<Bitmap?>(null) }
     var hiResBitmap by remember(pageIndex) { mutableStateOf<Bitmap?>(null) }
     var hiResRenderedWidth by remember(pageIndex) { mutableIntStateOf(0) }
+    var wordBoxes by remember(pageIndex) { mutableStateOf<List<PdfWordBox>?>(null) }
+
+    // Live interactive highlighting state
+    var dragStartNorm by remember(pageIndex) { mutableStateOf<NormalizedPoint?>(null) }
+    var dragEndNorm by remember(pageIndex) { mutableStateOf<NormalizedPoint?>(null) }
+    val liveFreehandPoints = remember(pageIndex) { mutableStateListOf<NormalizedPoint>() }
 
     // Tier 1: Baseline 1x page bitmap
     LaunchedEffect(pageIndex, safeBaseWidth) {
@@ -843,6 +951,13 @@ private fun PdfRenderedPageItem(
             }
     }
 
+    // Lazy-load PDF word boxes only when Word-Snap highlighting mode is active
+    LaunchedEffect(pageIndex, annotationToolMode) {
+        if (annotationToolMode == AnnotationToolMode.WORD_HIGHLIGHT && wordBoxes == null) {
+            wordBoxes = getPageWordBoxes(pageIndex)
+        }
+    }
+
     val activeBitmap = remember(baseBitmap, hiResBitmap) {
         val hi = hiResBitmap
         val lo = baseBitmap
@@ -853,10 +968,133 @@ private fun PdfRenderedPageItem(
         }
     }
 
+    val latestToolMode by rememberUpdatedState(annotationToolMode)
+    val latestWordBoxes by rememberUpdatedState(wordBoxes)
+    val latestPageHighlights by rememberUpdatedState(pageHighlights)
+
+    val livePreviewWordRects = remember(dragStartNorm, dragEndNorm, wordBoxes) {
+        val s = dragStartNorm
+        val e = dragEndNorm
+        val boxes = wordBoxes
+        if (s != null && e != null && !boxes.isNullOrEmpty()) {
+            val matched = selectWordBoxesInDrag(boxes, s, e)
+            mergeWordBoxLineRects(matched.map { it.rect })
+        } else {
+            emptyList()
+        }
+    }
+
+    val gestureOverlayModifier = when {
+        annotationToolMode != AnnotationToolMode.NONE -> {
+            Modifier.pointerInput(pageIndex, annotationToolMode) {
+                detectDragGestures(
+                    onDragStart = { startOffset ->
+                        val w = size.width.toFloat().coerceAtLeast(1f)
+                        val h = size.height.toFloat().coerceAtLeast(1f)
+                        val norm = NormalizedPoint(
+                            x = (startOffset.x / w).coerceIn(0f, 1f),
+                            y = (startOffset.y / h).coerceIn(0f, 1f)
+                        )
+                        when (latestToolMode) {
+                            AnnotationToolMode.WORD_HIGHLIGHT -> {
+                                dragStartNorm = norm
+                                dragEndNorm = norm
+                            }
+                            AnnotationToolMode.FREEHAND_MARKER -> {
+                                liveFreehandPoints.clear()
+                                liveFreehandPoints.add(norm)
+                            }
+                            AnnotationToolMode.NONE -> Unit
+                        }
+                    },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        val w = size.width.toFloat().coerceAtLeast(1f)
+                        val h = size.height.toFloat().coerceAtLeast(1f)
+                        val norm = NormalizedPoint(
+                            x = (change.position.x / w).coerceIn(0f, 1f),
+                            y = (change.position.y / h).coerceIn(0f, 1f)
+                        )
+                        when (latestToolMode) {
+                            AnnotationToolMode.WORD_HIGHLIGHT -> {
+                                dragEndNorm = norm
+                            }
+                            AnnotationToolMode.FREEHAND_MARKER -> {
+                                val last = liveFreehandPoints.lastOrNull()
+                                if (last == null || hypot(norm.x - last.x, norm.y - last.y) >= 0.008f) {
+                                    liveFreehandPoints.add(norm)
+                                }
+                            }
+                            AnnotationToolMode.NONE -> Unit
+                        }
+                    },
+                    onDragEnd = {
+                        when (latestToolMode) {
+                            AnnotationToolMode.WORD_HIGHLIGHT -> {
+                                val s = dragStartNorm
+                                val e = dragEndNorm
+                                val boxes = latestWordBoxes
+                                if (s != null && e != null) {
+                                    if (boxes != null && boxes.isEmpty()) {
+                                        onScannedPageNoText()
+                                    } else if (!boxes.isNullOrEmpty()) {
+                                        val matched = selectWordBoxesInDrag(boxes, s, e)
+                                        if (matched.isNotEmpty()) {
+                                            val quoted = matched.joinToString(" ") { it.text }.trim()
+                                            val mergedRects = mergeWordBoxLineRects(matched.map { it.rect })
+                                            onAddWordHighlight(quoted, mergedRects)
+                                        }
+                                    }
+                                }
+                                dragStartNorm = null
+                                dragEndNorm = null
+                            }
+                            AnnotationToolMode.FREEHAND_MARKER -> {
+                                if (liveFreehandPoints.size >= 2) {
+                                    onAddFreehandHighlight(liveFreehandPoints.toList(), 0.024f)
+                                }
+                                liveFreehandPoints.clear()
+                            }
+                            AnnotationToolMode.NONE -> Unit
+                        }
+                    },
+                    onDragCancel = {
+                        dragStartNorm = null
+                        dragEndNorm = null
+                        liveFreehandPoints.clear()
+                    }
+                )
+            }
+        }
+
+        pageHighlights.isNotEmpty() -> {
+            Modifier.pointerInput(pageIndex, pageHighlights.size) {
+                detectTapGestures(
+                    onTap = { offset ->
+                        val w = size.width.toFloat().coerceAtLeast(1f)
+                        val h = size.height.toFloat().coerceAtLeast(1f)
+                        val nx = (offset.x / w).coerceIn(0f, 1f)
+                        val ny = (offset.y / h).coerceIn(0f, 1f)
+                        val hit = findHighlightAtPoint(latestPageHighlights, nx, ny)
+                        if (hit != null) {
+                            onTapHighlight(hit)
+                        } else {
+                            onToggleChrome()
+                        }
+                    },
+                    onDoubleTap = { onDoubleTapZoom() }
+                )
+            }
+        }
+
+        else -> Modifier
+    }
+
     Box(
         modifier = modifier
             .background(palette.pageBackground)
-            .border(width = 0.75.dp, color = palette.hairline),
+            .border(width = 0.75.dp, color = palette.hairline)
+            .then(gestureOverlayModifier),
         contentAlignment = Alignment.Center
     ) {
         if (activeBitmap != null) {
@@ -876,7 +1114,311 @@ private fun PdfRenderedPageItem(
                 color = palette.accent.copy(alpha = 0.7f)
             )
         }
+
+        // Saved Highlights + Live Interactive Highlight Preview Overlay (zooms & pans in exact lockstep)
+        if (pageHighlights.isNotEmpty() ||
+            livePreviewWordRects.isNotEmpty() ||
+            liveFreehandPoints.size >= 2 ||
+            (dragStartNorm != null && dragEndNorm != null)
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+
+                // 1. Saved highlights on this page
+                for (highlight in pageHighlights) {
+                    when (highlight.kind) {
+                        HighlightKind.PDF_WORD_BOXES -> {
+                            val fill = Color(highlight.color.argb).copy(alpha = 0.36f)
+                            for (rect in highlight.rects) {
+                                val left = rect.left * w
+                                val top = rect.top * h
+                                val rw = ((rect.right - rect.left) * w).coerceAtLeast(2f)
+                                val rh = ((rect.bottom - rect.top) * h).coerceAtLeast(2f)
+                                drawRoundRect(
+                                    color = fill,
+                                    topLeft = Offset(left, top),
+                                    size = Size(rw, rh),
+                                    cornerRadius = CornerRadius(4f, 4f)
+                                )
+                            }
+                        }
+
+                        HighlightKind.PDF_FREEHAND -> {
+                            val pts = highlight.freehandPath
+                            if (pts.size >= 2) {
+                                val strokeColor = Color(highlight.color.argb).copy(alpha = 0.42f)
+                                val strokePx = (highlight.strokeWidthRatio * w).coerceIn(6f, 46f)
+                                val path = Path().apply {
+                                    moveTo(pts[0].x * w, pts[0].y * h)
+                                    for (i in 1 until pts.size) {
+                                        lineTo(pts[i].x * w, pts[i].y * h)
+                                    }
+                                }
+                                drawPath(
+                                    path = path,
+                                    color = strokeColor,
+                                    style = Stroke(
+                                        width = strokePx,
+                                        cap = StrokeCap.Round,
+                                        join = StrokeJoin.Round
+                                    )
+                                )
+                            }
+                        }
+
+                        HighlightKind.TEXT_RANGE -> Unit
+                    }
+                }
+
+                // 2. Live Word-Snap selection preview
+                val previewColor = Color(activeHighlightColor.argb).copy(alpha = 0.42f)
+                if (livePreviewWordRects.isNotEmpty()) {
+                    for (rect in livePreviewWordRects) {
+                        drawRoundRect(
+                            color = previewColor,
+                            topLeft = Offset(rect.left * w, rect.top * h),
+                            size = Size(
+                                ((rect.right - rect.left) * w).coerceAtLeast(2f),
+                                ((rect.bottom - rect.top) * h).coerceAtLeast(2f)
+                            ),
+                            cornerRadius = CornerRadius(4f, 4f)
+                        )
+                    }
+                } else {
+                    val s = dragStartNorm
+                    val e = dragEndNorm
+                    if (s != null && e != null && annotationToolMode == AnnotationToolMode.WORD_HIGHLIGHT) {
+                        val left = min(s.x, e.x) * w
+                        val top = min(s.y, e.y) * h
+                        val rw = (abs(e.x - s.x) * w).coerceAtLeast(4f)
+                        val rh = (abs(e.y - s.y) * h).coerceAtLeast(4f)
+                        drawRoundRect(
+                            color = previewColor.copy(alpha = 0.22f),
+                            topLeft = Offset(left, top),
+                            size = Size(rw, rh),
+                            cornerRadius = CornerRadius(4f, 4f)
+                        )
+                    }
+                }
+
+                // 3. Live Freehand-Marker stroke preview
+                if (liveFreehandPoints.size >= 2) {
+                    val strokePx = (0.024f * w).coerceIn(6f, 46f)
+                    val path = Path().apply {
+                        moveTo(liveFreehandPoints[0].x * w, liveFreehandPoints[0].y * h)
+                        for (i in 1 until liveFreehandPoints.size) {
+                            lineTo(liveFreehandPoints[i].x * w, liveFreehandPoints[i].y * h)
+                        }
+                    }
+                    drawPath(
+                        path = path,
+                        color = Color(activeHighlightColor.argb).copy(alpha = 0.46f),
+                        style = Stroke(
+                            width = strokePx,
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round
+                        )
+                    )
+                }
+            }
+        }
+
+        // Subtle top-right editorial ribbon badge when page has Flags or Comments
+        if (pageFlags.isNotEmpty() || pageComments.isNotEmpty()) {
+            val badgeTab = if (pageFlags.isNotEmpty()) DocumentDrawerTab.FLAGS else DocumentDrawerTab.COMMENTS
+            val badgeTint = pageFlags.firstOrNull()?.let { Color(it.color.argb) } ?: palette.accent
+            Surface(
+                onClick = { onTapPageAnnotationsBadge(badgeTab) },
+                shape = RoundedCornerShape(bottomStart = 10.dp, topEnd = 2.dp),
+                color = palette.chromeBackground.copy(alpha = 0.94f),
+                border = BorderStroke(0.8.dp, badgeTint.copy(alpha = 0.65f)),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (pageFlags.isNotEmpty()) {
+                        Icon(
+                            imageVector = Icons.Outlined.Flag,
+                            contentDescription = null,
+                            tint = badgeTint,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        if (pageFlags.size > 1) {
+                            Text(
+                                text = pageFlags.size.toString(),
+                                style = TextStyle(
+                                    fontFamily = FontFamily.SansSerif,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.sp,
+                                    color = palette.primaryInk
+                                )
+                            )
+                        }
+                    }
+                    if (pageComments.isNotEmpty()) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.Comment,
+                            contentDescription = null,
+                            tint = palette.accent,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        if (pageComments.size > 1) {
+                            Text(
+                                text = pageComments.size.toString(),
+                                style = TextStyle(
+                                    fontFamily = FontFamily.SansSerif,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.sp,
+                                    color = palette.primaryInk
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
+}
+
+/**
+ * Selects PDF words in reading order between start & end drag points (or intersecting the drag
+ * bounding rectangle when dragging diagonally across a paragraph).
+ */
+private fun selectWordBoxesInDrag(
+    wordBoxes: List<PdfWordBox>,
+    start: NormalizedPoint,
+    end: NormalizedPoint
+): List<PdfWordBox> {
+    if (wordBoxes.isEmpty()) return emptyList()
+
+    val startIdx = findClosestWordIndex(wordBoxes, start, maxDistance = 0.045f)
+    val endIdx = findClosestWordIndex(wordBoxes, end, maxDistance = 0.045f)
+
+    if (startIdx >= 0 && endIdx >= 0) {
+        val lo = min(startIdx, endIdx)
+        val hi = max(startIdx, endIdx)
+        return wordBoxes.subList(lo, hi + 1)
+    }
+
+    val minX = min(start.x, end.x)
+    val maxX = max(start.x, end.x)
+    val minY = min(start.y, end.y)
+    val maxY = max(start.y, end.y)
+
+    return wordBoxes.filter { box ->
+        val r = box.rect
+        r.right >= minX && r.left <= maxX && r.bottom >= minY && r.top <= maxY
+    }
+}
+
+private fun findClosestWordIndex(
+    wordBoxes: List<PdfWordBox>,
+    point: NormalizedPoint,
+    maxDistance: Float
+): Int {
+    // First check exact containment
+    wordBoxes.forEachIndexed { idx, box ->
+        val r = box.rect
+        if (point.x in r.left..r.right && point.y in r.top..r.bottom) {
+            return idx
+        }
+    }
+    var bestIdx = -1
+    var bestDist = maxDistance
+    wordBoxes.forEachIndexed { idx, box ->
+        val r = box.rect
+        val dx = when {
+            point.x < r.left -> r.left - point.x
+            point.x > r.right -> point.x - r.right
+            else -> 0f
+        }
+        val dy = when {
+            point.y < r.top -> r.top - point.y
+            point.y > r.bottom -> point.y - r.bottom
+            else -> 0f
+        }
+        val dist = hypot(dx, dy)
+        if (dist < bestDist) {
+            bestDist = dist
+            bestIdx = idx
+        }
+    }
+    return bestIdx
+}
+
+/**
+ * Merges adjacent word rectangles on the same visual line into clean continuous highlight bars.
+ */
+private fun mergeWordBoxLineRects(rects: List<NormalizedRect>): List<NormalizedRect> {
+    if (rects.size <= 1) return rects
+    val merged = ArrayList<NormalizedRect>(rects.size)
+    var current = rects.first()
+    for (i in 1 until rects.size) {
+        val next = rects[i]
+        val currentMidY = (current.top + current.bottom) * 0.5f
+        val nextMidY = (next.top + next.bottom) * 0.5f
+        val lineHeight = max(current.bottom - current.top, next.bottom - next.top).coerceAtLeast(0.008f)
+        val sameLine = abs(currentMidY - nextMidY) <= lineHeight * 0.55f &&
+            next.left <= current.right + 0.045f &&
+            next.right >= current.left - 0.01f
+
+        if (sameLine) {
+            current = NormalizedRect(
+                left = min(current.left, next.left),
+                top = min(current.top, next.top),
+                right = max(current.right, next.right),
+                bottom = max(current.bottom, next.bottom)
+            )
+        } else {
+            merged.add(current)
+            current = next
+        }
+    }
+    merged.add(current)
+    return merged
+}
+
+private fun findHighlightAtPoint(
+    highlights: List<DocumentHighlight>,
+    nx: Float,
+    ny: Float
+): DocumentHighlight? {
+    val padding = 0.014f
+    for (highlight in highlights.asReversed()) {
+        when (highlight.kind) {
+            HighlightKind.PDF_WORD_BOXES -> {
+                if (highlight.rects.any { r ->
+                        nx >= r.left - padding &&
+                            nx <= r.right + padding &&
+                            ny >= r.top - padding &&
+                            ny <= r.bottom + padding
+                    }
+                ) {
+                    return highlight
+                }
+            }
+
+            HighlightKind.PDF_FREEHAND -> {
+                val hitRadius = max(highlight.strokeWidthRatio * 0.9f, 0.025f)
+                if (highlight.freehandPath.any { pt ->
+                        hypot(nx - pt.x, ny - pt.y) <= hitRadius
+                    }
+                ) {
+                    return highlight
+                }
+            }
+
+            HighlightKind.TEXT_RANGE -> Unit
+        }
+    }
+    return null
 }
 
 @Composable

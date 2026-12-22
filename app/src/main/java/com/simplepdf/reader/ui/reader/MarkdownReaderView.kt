@@ -65,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simplepdf.reader.engine.MarkdownEngine
+import com.simplepdf.reader.model.DocumentHighlight
 import com.simplepdf.reader.model.ScrollMode
 import com.simplepdf.reader.model.SearchMatch
 import kotlin.math.abs
@@ -84,18 +85,24 @@ fun MarkdownReaderView(
     strings: ReaderStrings,
     searchQuery: String,
     activeMatch: SearchMatch?,
+    highlights: List<DocumentHighlight>,
+    annotationToolMode: AnnotationToolMode,
     scrollCommands: SharedFlow<ScrollJumpCommand>,
     onBlockChanged: (Int) -> Unit,
     onToggleChrome: () -> Unit,
     onStartEditing: () -> Unit,
+    onRequestAnnotatePassage: (Int, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val highlightsByBlock = remember(highlights) { highlights.groupBy { it.pageIndex } }
+    val isAnnotating = annotationToolMode != AnnotationToolMode.NONE
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(palette.pageBackground)
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = { onToggleChrome() })
+            .pointerInput(isAnnotating) {
+                detectTapGestures(onTap = { if (!isAnnotating) onToggleChrome() })
             }
     ) {
         if (blocks.isEmpty()) {
@@ -153,15 +160,36 @@ fun MarkdownReaderView(
                         key = { index, _ -> index },
                         contentType = { _, block -> block.javaClass.name }
                     ) { index, block ->
+                        val plainText = remember(block) { extractPlainTextFromBlock(block) }
+                        val blockTapMod = if (plainText.isNotEmpty()) {
+                            Modifier.pointerInput(index, plainText, isAnnotating) {
+                                detectTapGestures(
+                                    onTap = {
+                                        if (isAnnotating) {
+                                            onRequestAnnotatePassage(index, plainText)
+                                        } else {
+                                            onToggleChrome()
+                                        }
+                                    },
+                                    onLongPress = {
+                                        onRequestAnnotatePassage(index, plainText)
+                                    }
+                                )
+                            }
+                        } else {
+                            Modifier
+                        }
                         MarkdownBlockView(
                             block = block,
                             fontScale = fontScale,
                             palette = palette,
                             searchQuery = searchQuery,
                             isActiveMatchBlock = activeMatch?.pageIndex == index,
+                            savedHighlights = highlightsByBlock[index].orEmpty(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 720.dp)
+                                .then(blockTapMod)
                         )
                     }
                 }
@@ -232,15 +260,36 @@ fun MarkdownReaderView(
                             contentType = { _, block -> block.javaClass.name }
                         ) { offset, block ->
                             val blockIdx = range.first + offset
+                            val plainText = remember(block) { extractPlainTextFromBlock(block) }
+                            val blockTapMod = if (plainText.isNotEmpty()) {
+                                Modifier.pointerInput(blockIdx, plainText, isAnnotating) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            if (isAnnotating) {
+                                                onRequestAnnotatePassage(blockIdx, plainText)
+                                            } else {
+                                                onToggleChrome()
+                                            }
+                                        },
+                                        onLongPress = {
+                                            onRequestAnnotatePassage(blockIdx, plainText)
+                                        }
+                                    )
+                                }
+                            } else {
+                                Modifier
+                            }
                             MarkdownBlockView(
                                 block = block,
                                 fontScale = fontScale,
                                 palette = palette,
                                 searchQuery = searchQuery,
                                 isActiveMatchBlock = activeMatch?.pageIndex == blockIdx,
+                                savedHighlights = highlightsByBlock[blockIdx].orEmpty(),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .widthIn(max = 720.dp)
+                                    .then(blockTapMod)
                             )
                         }
                     }
@@ -250,6 +299,17 @@ fun MarkdownReaderView(
     }
 }
 
+private fun extractPlainTextFromBlock(block: MarkdownEngine.MdBlock): String = when (block) {
+    is MarkdownEngine.MdBlock.Heading -> block.text.trim()
+    is MarkdownEngine.MdBlock.Paragraph -> block.text.trim()
+    is MarkdownEngine.MdBlock.BulletItem -> block.text.trim()
+    is MarkdownEngine.MdBlock.NumberedItem -> block.text.trim()
+    is MarkdownEngine.MdBlock.Quote -> block.text.trim()
+    is MarkdownEngine.MdBlock.CodeBlock -> block.code.trim()
+    is MarkdownEngine.MdBlock.Table -> (block.headers + block.rows.flatten()).joinToString(" ").trim()
+    MarkdownEngine.MdBlock.ThematicBreak -> ""
+}
+
 @Composable
 private fun MarkdownBlockView(
     block: MarkdownEngine.MdBlock,
@@ -257,6 +317,7 @@ private fun MarkdownBlockView(
     palette: ReaderPalette,
     searchQuery: String,
     isActiveMatchBlock: Boolean,
+    savedHighlights: List<DocumentHighlight>,
     modifier: Modifier = Modifier
 ) {
     val bodySp = (16.5f * fontScale).coerceIn(12f, 35f)
@@ -290,12 +351,13 @@ private fun MarkdownBlockView(
                 2 -> 10.dp
                 else -> 6.dp
             }
-            val annotated = remember(block.text, searchQuery, palette.theme, isActiveMatchBlock) {
+            val annotated = remember(block.text, searchQuery, palette.theme, isActiveMatchBlock, savedHighlights) {
                 ReaderTextHighlighter.buildMarkdownAnnotatedText(
                     rawInline = block.text,
                     query = searchQuery,
                     palette = palette,
-                    emphasizeFirstMatch = isActiveMatchBlock
+                    emphasizeFirstMatch = isActiveMatchBlock,
+                    savedHighlights = savedHighlights
                 )
             }
 
@@ -324,12 +386,13 @@ private fun MarkdownBlockView(
         }
 
         is MarkdownEngine.MdBlock.Paragraph -> {
-            val annotated = remember(block.text, searchQuery, palette.theme, isActiveMatchBlock) {
+            val annotated = remember(block.text, searchQuery, palette.theme, isActiveMatchBlock, savedHighlights) {
                 ReaderTextHighlighter.buildMarkdownAnnotatedText(
                     rawInline = block.text,
                     query = searchQuery,
                     palette = palette,
-                    emphasizeFirstMatch = isActiveMatchBlock
+                    emphasizeFirstMatch = isActiveMatchBlock,
+                    savedHighlights = savedHighlights
                 )
             }
 
@@ -355,12 +418,13 @@ private fun MarkdownBlockView(
                 1 -> "◦"
                 else -> "▪"
             }
-            val annotated = remember(block.text, searchQuery, palette.theme, isActiveMatchBlock) {
+            val annotated = remember(block.text, searchQuery, palette.theme, isActiveMatchBlock, savedHighlights) {
                 ReaderTextHighlighter.buildMarkdownAnnotatedText(
                     rawInline = block.text,
                     query = searchQuery,
                     palette = palette,
-                    emphasizeFirstMatch = isActiveMatchBlock
+                    emphasizeFirstMatch = isActiveMatchBlock,
+                    savedHighlights = savedHighlights
                 )
             }
 
@@ -395,12 +459,13 @@ private fun MarkdownBlockView(
         }
 
         is MarkdownEngine.MdBlock.NumberedItem -> {
-            val annotated = remember(block.text, searchQuery, palette.theme, isActiveMatchBlock) {
+            val annotated = remember(block.text, searchQuery, palette.theme, isActiveMatchBlock, savedHighlights) {
                 ReaderTextHighlighter.buildMarkdownAnnotatedText(
                     rawInline = block.text,
                     query = searchQuery,
                     palette = palette,
-                    emphasizeFirstMatch = isActiveMatchBlock
+                    emphasizeFirstMatch = isActiveMatchBlock,
+                    savedHighlights = savedHighlights
                 )
             }
 
@@ -433,12 +498,13 @@ private fun MarkdownBlockView(
         }
 
         is MarkdownEngine.MdBlock.Quote -> {
-            val annotated = remember(block.text, searchQuery, palette.theme, isActiveMatchBlock) {
+            val annotated = remember(block.text, searchQuery, palette.theme, isActiveMatchBlock, savedHighlights) {
                 ReaderTextHighlighter.buildMarkdownAnnotatedText(
                     rawInline = block.text,
                     query = searchQuery,
                     palette = palette,
-                    emphasizeFirstMatch = isActiveMatchBlock
+                    emphasizeFirstMatch = isActiveMatchBlock,
+                    savedHighlights = savedHighlights
                 )
             }
 
@@ -474,12 +540,13 @@ private fun MarkdownBlockView(
 
         is MarkdownEngine.MdBlock.CodeBlock -> {
             val codeSp = (13.5f * fontScale).coerceIn(10.5f, 28f)
-            val annotated = remember(block.code, searchQuery, palette.theme, isActiveMatchBlock) {
+            val annotated = remember(block.code, searchQuery, palette.theme, isActiveMatchBlock, savedHighlights) {
                 ReaderTextHighlighter.buildHighlightedPlainText(
                     text = block.code,
                     query = searchQuery,
                     palette = palette,
-                    emphasizeFirstMatch = isActiveMatchBlock
+                    emphasizeFirstMatch = isActiveMatchBlock,
+                    savedHighlights = savedHighlights
                 )
             }
 
