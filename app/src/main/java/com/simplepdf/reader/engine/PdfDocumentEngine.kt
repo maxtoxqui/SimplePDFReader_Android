@@ -515,7 +515,7 @@ class PdfDocumentEngine(private val context: Context) : Closeable {
     companion object {
         private const val DEFAULT_ASPECT_RATIO = 0.707f
         private const val MIN_BITMAP_SIDE = 64
-        private const val MAX_BITMAP_SIDE = 2560
+        private const val MAX_BITMAP_SIDE = 3840
 
         internal fun buildContextSnippet(
             text: String,

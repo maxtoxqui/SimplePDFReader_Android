@@ -451,9 +451,9 @@ fun PdfReaderCanvas(
                             val displayHeightPx = (displayWidthPx / measuredAspect).coerceAtLeast(120f)
                             val displayWidthDp: Dp = with(density) { displayWidthPx.toDp() }
                             val displayHeightDp: Dp = with(density) { displayHeightPx.toDp() }
-                            val fastRenderBaseWidthPx = (viewportWidthPx * 0.85f)
+                            val fastRenderBaseWidthPx = viewportWidthPx
                                 .roundToInt()
-                                .coerceIn(320, 960)
+                                .coerceIn(480, 1152)
 
                             Box(
                                 modifier = Modifier
@@ -710,9 +710,9 @@ fun PdfReaderCanvas(
                             panOffsetXPx.coerceIn(-pageMaxPanX, pageMaxPanX)
                         }
 
-                        val fastRenderBaseWidthPx = (viewportWidthPx * 0.85f)
+                        val fastRenderBaseWidthPx = viewportWidthPx
                             .roundToInt()
-                            .coerceIn(320, 960)
+                            .coerceIn(480, 1152)
 
                         PdfRenderedPageItem(
                             pageIndex = pageIndex,
@@ -929,18 +929,20 @@ private fun PdfRenderedPageItem(
         }
     }
 
-    // Tier 2: Debounced (180ms) crisp high-resolution re-render after zoom settles
+    // Tier 2: Debounced (160ms) crisp high-resolution vector re-render after zoom settles.
+    // Wrap plain Float parameter in rememberUpdatedState so snapshotFlow actually observes zoom changes.
+    val latestZoomState = rememberUpdatedState(zoomScale)
     LaunchedEffect(pageIndex, safeBaseWidth) {
-        snapshotFlow { zoomScale }
+        snapshotFlow { latestZoomState.value }
             .collectLatest { scale ->
-                if (scale <= 1.08f) {
+                if (scale <= 1.05f) {
                     hiResBitmap = null
                     hiResRenderedWidth = 0
                     return@collectLatest
                 }
-                delay(180)
-                val targetWidth = (safeBaseWidth * scale.coerceAtMost(2.5f)).roundToInt()
-                if (abs(targetWidth - hiResRenderedWidth) < (safeBaseWidth * 0.14f).roundToInt()) {
+                delay(160)
+                val targetWidth = (safeBaseWidth * scale.coerceAtMost(3.5f)).roundToInt()
+                if (abs(targetWidth - hiResRenderedWidth) < (safeBaseWidth * 0.12f).roundToInt()) {
                     return@collectLatest
                 }
                 val crisp = renderPdfPage(pageIndex, targetWidth, true)
@@ -1104,7 +1106,7 @@ private fun PdfRenderedPageItem(
                 contentDescription = "PDF Page ${pageIndex + 1}",
                 contentScale = if (stretchToBounds) ContentScale.FillBounds else ContentScale.Fit,
                 colorFilter = palette.pdfColorFilter,
-                filterQuality = FilterQuality.Medium,
+                filterQuality = if (zoomScale > 1.05f) FilterQuality.High else FilterQuality.Medium,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
