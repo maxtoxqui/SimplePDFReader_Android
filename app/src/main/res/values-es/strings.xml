@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Application -->
+    <string name="app_name">Simple PDF</string>
+    <string name="library_subtitle">Biblioteca personal</string>
+    <string name="offline_badge">100% sin conexión • Optimizado para Realme C53</string>
+
+    <!-- Home Screen & Library -->
+    <string name="open_document">Abrir documento</string>
+    <string name="search_library_placeholder">Filtrar biblioteca por título…</string>
+    <string name="filter_all">Todos</string>
+    <string name="filter_pdf">PDF</string>
+    <string name="filter_markdown">Markdown</string>
+    <string name="section_pinned">Fijados</string>
+    <string name="section_recent">Documentos recientes</string>
+    <string name="view_list">Vista de lista</string>
+    <string name="view_grid">Vista de cuadrícula</string>
+    <string name="empty_library_title">Tu espacio de lectura</string>
+    <string name="empty_library_body">Abre cualquier documento PDF o Markdown desde tu dispositivo. Todo permanece privado y 100% sin conexión.</string>
+    <string name="action_pin">Fijar arriba</string>
+    <string name="action_unpin">Desfijar</string>
+    <string name="action_remove_recent">Quitar de recientes</string>
+    <string name="page_progress_format">Página %1$d de %2$d • %3$d%%</string>
+    <string name="markdown_progress_format">Markdown • %1$d%%</string>
+    <string name="unsupported_file_message">Selecciona un documento PDF (.pdf) o Markdown (.md).</string>
+
+    <!-- Settings & Language -->
+    <string name="settings_title">Preferencias de lectura</string>
+    <string name="language_section_title">Idioma de la aplicación</string>
+    <string name="language_system">Predeterminado del sistema</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish">Español</string>
+    <string name="default_theme_section_title">Tema de lectura predeterminado</string>
+
+    <!-- Reading Themes -->
+    <string name="theme_normal">Normal</string>
+    <string name="theme_normal_desc">Papel claro y tinta oscura</string>
+    <string name="theme_dark">Oscuro natural</string>
+    <string name="theme_dark_desc">Fondo oscuro conservando colores reales</string>
+    <string name="theme_sepia">Sepia</string>
+    <string name="theme_sepia_desc">Tono cálido para descanso visual</string>
+
+    <!-- Reader Navigation & Controls -->
+    <string name="navigate_back">Atrás</string>
+    <string name="page_indicator_format">%1$d / %2$d</string>
+    <string name="scroll_vertical">Desplazamiento vertical continuo</string>
+    <string name="scroll_horizontal">Paso de página horizontal</string>
+
+    <!-- Zoom & Horizontal Lock -->
+    <string name="zoom_controls">Zoom y ajuste</string>
+    <string name="zoom_in">Acercar</string>
+    <string name="zoom_out">Alejar</string>
+    <string name="fit_width">Ajustar al ancho</string>
+    <string name="fit_page">Ajustar página</string>
+    <string name="zoom_custom">Zoom personalizado</string>
+    <string name="horizontal_lock">Bloquear desplazamiento horizontal</string>
+    <string name="horizontal_lock_desc">Evita que la página se mueva a los lados al bajar con zoom</string>
+
+    <!-- Text Size & Reflow -->
+    <string name="text_size">Tamaño de letra</string>
+    <string name="text_smaller">A-</string>
+    <string name="text_larger">A+</string>
+    <string name="reflow_mode">Modo lectura adaptable</string>
+    <string name="original_layout">Diseño PDF original</string>
+    <string name="reflow_empty_scanned_notice">Esta página parece ser una imagen escaneada sin texto seleccionable. Vuelve al diseño PDF original para verla.</string>
+
+    <!-- Search & Go To Page -->
+    <string name="search_in_document">Buscar en el documento…</string>
+    <string name="search_no_matches">Sin coincidencias</string>
+    <string name="search_match_counter">%1$d / %2$d</string>
+    <string name="search_previous">Coincidencia anterior</string>
+    <string name="search_next">Siguiente coincidencia</string>
+    <string name="go_to_page_title">Ir a la página</string>
+    <string name="go_to_page_hint">Número de página (1–%1$d)</string>
+    <string name="go_action">Ir</string>
+
+    <!-- Password Protected PDF -->
+    <string name="password_required_title">PDF protegido</string>
+    <string name="password_required_body">Ingresa la contraseña para desbloquear este documento.</string>
+    <string name="password_field_label">Contraseña</string>
+    <string name="password_incorrect">Contraseña incorrecta. Inténtalo de nuevo.</string>
+    <string name="password_show">Mostrar contraseña</string>
+    <string name="password_hide">Ocultar contraseña</string>
+    <string name="unlock_action">Desbloquear</string>
+
+    <!-- Markdown Quick Edit -->
+    <string name="edit_markdown">Editar Markdown</string>
+    <string name="save_changes">Guardar</string>
+    <string name="discard_changes">Cancelar</string>
+    <string name="markdown_saved">Cambios guardados</string>
+    <string name="markdown_save_failed">No se pudieron guardar los cambios en esta ubicación</string>
+
+    <!-- Common -->
+    <string name="cancel">Cancelar</string>
+    <string name="close">Cerrar</string>
+    <string name="error_opening_document">No se pudo abrir el documento</string>
+</resources>
