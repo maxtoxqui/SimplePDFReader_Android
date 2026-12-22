@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -86,12 +88,15 @@ import com.simplepdf.reader.model.ScrollMode
 import com.simplepdf.reader.model.SearchMatch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
+@OptIn(FlowPreview::class)
 @Composable
 fun PdfReaderCanvas(
     pageCount: Int,
@@ -101,6 +106,7 @@ fun PdfReaderCanvas(
     scrollMode: ScrollMode,
     horizontalLock: Boolean,
     lockedPanXRatio: Float,
+    stretchZoomToScreen: Boolean,
     isChromeVisible: Boolean,
     palette: ReaderPalette,
     strings: ReaderStrings,
@@ -142,15 +148,15 @@ fun PdfReaderCanvas(
         val sidePaddingPx = with(density) { 10.dp.toPx() }
         val fitWidthBasePx = (viewportWidthPx - sidePaddingPx * 2f).coerceAtLeast(120f)
 
-        // Compute max horizontal pan excursion for the current zoom level
-        val scaledContentWidthPx = fitWidthBasePx * zoomScale
+        // Compute max horizontal pan excursion for the current zoom level (0 when Stretch Zoom keeps width inside screen)
+        val scaledContentWidthPx = if (stretchZoomToScreen) fitWidthBasePx else fitWidthBasePx * zoomScale
         val maxPanXPx = ((scaledContentWidthPx - viewportWidthPx) / 2f).coerceAtLeast(0f)
 
         // Live horizontal pan offset in pixels; synchronized with lockedPanXRatio when locked
         var panOffsetXPx by remember { mutableFloatStateOf(0f) }
 
-        LaunchedEffect(maxPanXPx, horizontalLock, lockedPanXRatio) {
-            panOffsetXPx = if (maxPanXPx <= 0.5f) {
+        LaunchedEffect(maxPanXPx, horizontalLock, lockedPanXRatio, stretchZoomToScreen) {
+            panOffsetXPx = if (stretchZoomToScreen || maxPanXPx <= 0.5f) {
                 0f
             } else if (horizontalLock) {
                 (lockedPanXRatio.coerceIn(-1f, 1f) * maxPanXPx)
@@ -162,6 +168,7 @@ fun PdfReaderCanvas(
         val currentZoomState by rememberUpdatedState(zoomScale)
         val currentMaxPanXState by rememberUpdatedState(maxPanXPx)
         val currentHorizontalLockState by rememberUpdatedState(horizontalLock)
+        val currentStretchZoomState by rememberUpdatedState(stretchZoomToScreen)
 
         when (scrollMode) {
             ScrollMode.VERTICAL_CONTINUOUS -> {
@@ -169,12 +176,13 @@ fun PdfReaderCanvas(
                     initialFirstVisibleItemIndex = clampedInitialPage
                 )
 
-                // Report active page nearest viewport center
+                // Report active page nearest viewport center (debounced so fast scrolling stays smooth)
                 LaunchedEffect(listState, safePageCount) {
                     snapshotFlow {
                         resolveCenteredItemIndex(listState)
                     }
                         .distinctUntilChanged()
+                        .debounce(150L)
                         .collect { page ->
                             onPageChanged(page.coerceIn(0, safePageCount - 1))
                         }
@@ -368,7 +376,7 @@ fun PdfReaderCanvas(
                     ) {
                         items(
                             count = safePageCount,
-                            key = { index -> "pdf_vpage_$index" }
+                            key = { index -> index }
                         ) { pageIndex ->
                             val initialAspect = remember(pageIndex) {
                                 getPageAspectRatio(pageIndex)
@@ -397,6 +405,9 @@ fun PdfReaderCanvas(
                             val displayHeightPx = (displayWidthPx / measuredAspect).coerceAtLeast(120f)
                             val displayWidthDp: Dp = with(density) { displayWidthPx.toDp() }
                             val displayHeightDp: Dp = with(density) { displayHeightPx.toDp() }
+                            val fastRenderBaseWidthPx = (viewportWidthPx * 0.85f)
+                                .roundToInt()
+                                .coerceIn(320, 960)
 
                             Box(
                                 modifier = Modifier
@@ -404,10 +415,24 @@ fun PdfReaderCanvas(
                                     .height(displayHeightDp),
                                 contentAlignment = Alignment.Center
                             ) {
+                                val sizeModifier = if (stretchZoomToScreen) {
+                                    Modifier
+                                        .width(displayWidthDp)
+                                        .height(displayHeightDp)
+                                } else {
+                                    Modifier
+                                        .requiredWidth(displayWidthDp)
+                                        .requiredHeight(displayHeightDp)
+                                        .graphicsLayer {
+                                            translationX = panOffsetXPx
+                                        }
+                                }
+
                                 PdfRenderedPageItem(
                                     pageIndex = pageIndex,
-                                    renderBaseWidthPx = viewportWidthPx.roundToInt(),
+                                    renderBaseWidthPx = fastRenderBaseWidthPx,
                                     zoomScale = zoomScale,
+                                    stretchToBounds = stretchZoomToScreen,
                                     palette = palette,
                                     renderPdfPage = renderPdfPage,
                                     onExactAspectRatio = { exact ->
@@ -415,12 +440,7 @@ fun PdfReaderCanvas(
                                             measuredAspect = exact
                                         }
                                     },
-                                    modifier = Modifier
-                                        .width(displayWidthDp)
-                                        .height(displayHeightDp)
-                                        .graphicsLayer {
-                                            translationX = panOffsetXPx
-                                        }
+                                    modifier = sizeModifier
                                 )
                             }
                         }
@@ -618,10 +638,15 @@ fun PdfReaderCanvas(
                             panOffsetXPx.coerceIn(-pageMaxPanX, pageMaxPanX)
                         }
 
+                        val fastRenderBaseWidthPx = (viewportWidthPx * 0.85f)
+                            .roundToInt()
+                            .coerceIn(320, 960)
+
                         PdfRenderedPageItem(
                             pageIndex = pageIndex,
-                            renderBaseWidthPx = viewportWidthPx.roundToInt(),
+                            renderBaseWidthPx = fastRenderBaseWidthPx,
                             zoomScale = zoomScale,
+                            stretchToBounds = stretchZoomToScreen,
                             palette = palette,
                             renderPdfPage = renderPdfPage,
                             onExactAspectRatio = { exact ->
@@ -633,9 +658,9 @@ fun PdfReaderCanvas(
                                 .width(baseWidthDp)
                                 .height(baseHeightDp)
                                 .graphicsLayer {
-                                    scaleX = zoomScale
+                                    scaleX = if (stretchZoomToScreen) 1f else zoomScale
                                     scaleY = zoomScale
-                                    translationX = effectivePanX
+                                    translationX = if (stretchZoomToScreen) 0f else effectivePanX
                                     translationY = pagerPanYPx.coerceIn(-pageMaxPanY, pageMaxPanY)
                                 }
                         )
@@ -774,6 +799,7 @@ private fun PdfRenderedPageItem(
     pageIndex: Int,
     renderBaseWidthPx: Int,
     zoomScale: Float,
+    stretchToBounds: Boolean,
     palette: ReaderPalette,
     renderPdfPage: suspend (Int, Int, Boolean) -> Bitmap?,
     onExactAspectRatio: (Float) -> Unit,
@@ -838,7 +864,7 @@ private fun PdfRenderedPageItem(
             Image(
                 bitmap = imageBitmap,
                 contentDescription = "PDF Page ${pageIndex + 1}",
-                contentScale = ContentScale.FillBounds,
+                contentScale = if (stretchToBounds) ContentScale.FillBounds else ContentScale.Fit,
                 colorFilter = palette.pdfColorFilter,
                 filterQuality = FilterQuality.Medium,
                 modifier = Modifier.fillMaxSize()

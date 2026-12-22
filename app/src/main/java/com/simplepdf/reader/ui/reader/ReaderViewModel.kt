@@ -76,6 +76,7 @@ data class ReaderUiState(
     val reflowFontScale: Float = 1.0f,
     val horizontalLock: Boolean = false,
     val lockedPanXRatio: Float = 0.0f,
+    val stretchZoomToScreen: Boolean = false,
     val isChromeVisible: Boolean = true,
     val activeSheet: ReaderActiveSheet = ReaderActiveSheet.NONE,
     val isGoToPageDialogOpen: Boolean = false,
@@ -416,6 +417,15 @@ class ReaderViewModel(
             )
         }
         scheduleReadingStateSave(immediate = true)
+    }
+
+    fun setStretchZoomToScreen(enabled: Boolean) {
+        _uiState.update {
+            it.copy(
+                stretchZoomToScreen = enabled,
+                lockedPanXRatio = if (enabled) 0f else it.lockedPanXRatio
+            )
+        }
     }
 
     fun stepZoom(deltaPercentPoints: Int) {

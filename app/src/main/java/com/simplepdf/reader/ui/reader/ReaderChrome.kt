@@ -682,6 +682,7 @@ fun ReaderFloatingControlPanel(
     onSetHorizontalLock: (Boolean) -> Unit,
     onNudgeLockedPanX: (Float) -> Unit,
     onCenterLockedPanX: () -> Unit,
+    onSetStretchZoomToScreen: (Boolean) -> Unit,
     onSetReflowMode: (Boolean) -> Unit,
     onDecreaseTextSize: () -> Unit,
     onIncreaseTextSize: () -> Unit,
@@ -721,7 +722,8 @@ fun ReaderFloatingControlPanel(
                         onSetCustomZoomPercent = onSetCustomZoomPercent,
                         onSetHorizontalLock = onSetHorizontalLock,
                         onNudgeLockedPanX = onNudgeLockedPanX,
-                        onCenterLockedPanX = onCenterLockedPanX
+                        onCenterLockedPanX = onCenterLockedPanX,
+                        onSetStretchZoomToScreen = onSetStretchZoomToScreen
                     )
                 }
 
@@ -767,7 +769,8 @@ private fun ZoomAndLockPanelContent(
     onSetCustomZoomPercent: (Int) -> Unit,
     onSetHorizontalLock: (Boolean) -> Unit,
     onNudgeLockedPanX: (Float) -> Unit,
-    onCenterLockedPanX: () -> Unit
+    onCenterLockedPanX: () -> Unit,
+    onSetStretchZoomToScreen: (Boolean) -> Unit
 ) {
     val zoomPercent = (uiState.zoomScale * 100f).roundToInt()
     var customPercentText by remember(zoomPercent) { mutableStateOf(zoomPercent.toString()) }
@@ -1053,6 +1056,47 @@ private fun ZoomAndLockPanelContent(
                     )
                 }
             }
+        }
+
+        HorizontalDivider(thickness = 0.8.dp, color = palette.hairline)
+
+        // Alternative Stretch Zoom toggle (fits width to screen while scaling height)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings.stretchZoomTitle,
+                    style = TextStyle(
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp,
+                        color = palette.primaryInk
+                    )
+                )
+                Text(
+                    text = strings.stretchZoomSubtitle,
+                    style = TextStyle(
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                        color = palette.secondaryInk
+                    )
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Switch(
+                checked = uiState.stretchZoomToScreen,
+                onCheckedChange = onSetStretchZoomToScreen,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = palette.onAccent,
+                    checkedTrackColor = palette.accent,
+                    uncheckedThumbColor = palette.secondaryInk,
+                    uncheckedTrackColor = palette.elevatedSurface
+                )
+            )
         }
     }
 }

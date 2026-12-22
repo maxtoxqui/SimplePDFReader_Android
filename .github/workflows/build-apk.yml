@@ -41,13 +41,13 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
 
-      - name: Assemble Debug APK
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Assemble Optimized Release APK
+        run: ./gradlew assembleRelease --no-daemon
 
       - name: Prepare SimplePDF-Milestone1 APK
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SimplePDF-Milestone1.apk
-          cp app/build/outputs/apk/debug/app-debug.apk SimplePDF-Milestone1-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk SimplePDF-Milestone1.apk
+          cp app/build/outputs/apk/release/app-release.apk SimplePDF-Milestone1-debug.apk
 
       - name: Upload SimplePDF-Milestone1-debug.apk
         uses: actions/upload-artifact@v4
