@@ -68,9 +68,12 @@ import com.simplepdf.reader.engine.MarkdownEngine
 import com.simplepdf.reader.model.ScrollMode
 import com.simplepdf.reader.model.SearchMatch
 import kotlin.math.abs
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 
+@OptIn(FlowPreview::class)
 @Composable
 fun MarkdownReaderView(
     blocks: List<MarkdownEngine.MdBlock>,
@@ -116,6 +119,7 @@ fun MarkdownReaderView(
                 LaunchedEffect(listState, blocks.size) {
                     snapshotFlow { listState.firstVisibleItemIndex }
                         .distinctUntilChanged()
+                        .debounce(150L)
                         .collect { idx ->
                             onBlockChanged(idx.coerceIn(0, blocks.lastIndex))
                         }
@@ -146,7 +150,8 @@ fun MarkdownReaderView(
                 ) {
                     itemsIndexed(
                         items = blocks,
-                        key = { index, _ -> "md_block_$index" }
+                        key = { index, _ -> index },
+                        contentType = { _, block -> block.javaClass.name }
                     ) { index, block ->
                         MarkdownBlockView(
                             block = block,
@@ -176,6 +181,7 @@ fun MarkdownReaderView(
                 LaunchedEffect(pagerState, pages) {
                     snapshotFlow { pagerState.currentPage }
                         .distinctUntilChanged()
+                        .debounce(120L)
                         .collect { pageIdx ->
                             val range = pages.getOrNull(pageIdx) ?: return@collect
                             onBlockChanged(range.first.coerceIn(0, blocks.lastIndex))
@@ -200,35 +206,42 @@ fun MarkdownReaderView(
                     beyondViewportPageCount = 1
                 ) { pageIdx ->
                     val range = pages.getOrNull(pageIdx) ?: IntRange.EMPTY
-                    val pageScroll = rememberScrollState()
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(pageScroll)
-                            .padding(
-                                top = 76.dp,
-                                bottom = 112.dp,
-                                start = 20.dp,
-                                end = 20.dp
-                            ),
+                    val pageBlocks = remember(blocks, range) {
+                        if (range.isEmpty()) emptyList()
+                        else blocks.subList(
+                            range.first.coerceIn(0, blocks.size),
+                            (range.last + 1).coerceIn(0, blocks.size)
+                        )
+                    }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            top = 76.dp,
+                            bottom = 112.dp,
+                            start = 20.dp,
+                            end = 20.dp
+                        ),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(
                             (12f * fontScale).coerceIn(8f, 22f).dp
                         )
                     ) {
-                        for (blockIdx in range) {
-                            if (blockIdx in blocks.indices) {
-                                MarkdownBlockView(
-                                    block = blocks[blockIdx],
-                                    fontScale = fontScale,
-                                    palette = palette,
-                                    searchQuery = searchQuery,
-                                    isActiveMatchBlock = activeMatch?.pageIndex == blockIdx,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .widthIn(max = 720.dp)
-                                )
-                            }
+                        itemsIndexed(
+                            items = pageBlocks,
+                            key = { offset, _ -> range.first + offset },
+                            contentType = { _, block -> block.javaClass.name }
+                        ) { offset, block ->
+                            val blockIdx = range.first + offset
+                            MarkdownBlockView(
+                                block = block,
+                                fontScale = fontScale,
+                                palette = palette,
+                                searchQuery = searchQuery,
+                                isActiveMatchBlock = activeMatch?.pageIndex == blockIdx,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .widthIn(max = 720.dp)
+                            )
                         }
                     }
                 }

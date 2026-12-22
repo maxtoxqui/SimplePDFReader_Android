@@ -3,6 +3,7 @@ package com.simplepdf.reader
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Base64
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -76,6 +77,23 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
+private fun encodeUriRouteArg(uriString: String): String {
+    return Base64.encodeToString(
+        uriString.toByteArray(Charsets.UTF_8),
+        Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+    )
+}
+
+private fun decodeUriRouteArg(encoded: String): String {
+    if (encoded.isEmpty()) return ""
+    return runCatching {
+        String(
+            Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING),
+            Charsets.UTF_8
+        )
+    }.getOrElse { Uri.decode(encoded) }
+}
+
 @Composable
 private fun SimplePdfNavHost(
     repository: DocumentRepository,
@@ -88,7 +106,7 @@ private fun SimplePdfNavHost(
         val targetUri = externalUri ?: return@LaunchedEffect
         onExternalUriConsumed()
         runCatching { repository.openAndRecordDocument(targetUri) }
-        val encodedUri = Uri.encode(targetUri.toString())
+        val encodedUri = encodeUriRouteArg(targetUri.toString())
         navController.navigate("reader/$encodedUri") {
             launchSingleTop = true
         }
@@ -103,7 +121,7 @@ private fun SimplePdfNavHost(
             HomeScreen(
                 repository = repository,
                 onOpenDocument = { uri ->
-                    val encodedUri = Uri.encode(uri.toString())
+                    val encodedUri = encodeUriRouteArg(uri.toString())
                     navController.navigate("reader/$encodedUri") {
                         launchSingleTop = true
                     }
@@ -118,7 +136,7 @@ private fun SimplePdfNavHost(
             )
         ) { backStackEntry ->
             val encodedUri = backStackEntry.arguments?.getString("encodedUri").orEmpty()
-            val decodedUri = remember(encodedUri) { Uri.decode(encodedUri) }
+            val decodedUri = remember(encodedUri) { decodeUriRouteArg(encodedUri) }
 
             ReaderScreen(
                 uriString = decodedUri,

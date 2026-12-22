@@ -117,11 +117,14 @@ fun ReaderScreen(
             }
 
             uiState.isReady -> {
+                val initialIndex = androidx.compose.runtime.remember(uriString, uiState.isReady) {
+                    uiState.currentPage
+                }
                 when {
                     uiState.docType == DocumentType.MARKDOWN -> {
                         MarkdownReaderView(
                             blocks = uiState.mdBlocks,
-                            initialBlockIndex = uiState.currentPage,
+                            initialBlockIndex = initialIndex,
                             scrollMode = uiState.scrollMode,
                             fontScale = uiState.reflowFontScale,
                             palette = palette,
@@ -138,7 +141,7 @@ fun ReaderScreen(
                     uiState.isReflowMode -> {
                         PdfReflowView(
                             pageCount = uiState.pageCount,
-                            initialPage = uiState.currentPage,
+                            initialPage = initialIndex,
                             scrollMode = uiState.scrollMode,
                             fontScale = uiState.reflowFontScale,
                             palette = palette,

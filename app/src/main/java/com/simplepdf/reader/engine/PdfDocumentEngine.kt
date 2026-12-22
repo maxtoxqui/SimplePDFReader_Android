@@ -474,6 +474,12 @@ class PdfDocumentEngine(private val context: Context) : Closeable {
         if (direct != null) {
             return direct
         }
+        val assetFd = runCatching {
+            appContext.contentResolver.openAssetFileDescriptor(uri, "r")?.parcelFileDescriptor
+        }.getOrNull()
+        if (assetFd != null) {
+            return assetFd
+        }
         val temp = copyStreamToTempFile(uri, "pdf_src_") ?: return null
         onTempCreated(temp)
         return ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY)

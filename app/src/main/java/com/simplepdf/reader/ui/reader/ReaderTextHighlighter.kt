@@ -51,19 +51,38 @@ object ReaderTextHighlighter {
     ): AnnotatedString {
         if (rawInline.isEmpty()) return AnnotatedString("")
 
+        val trimmedQuery = query.trim()
+        val hasInlineSyntax = rawInline.indexOfAny(INLINE_MARKERS) >= 0
+        if (!hasInlineSyntax) {
+            return if (trimmedQuery.isEmpty()) {
+                AnnotatedString(rawInline)
+            } else {
+                buildHighlightedPlainText(rawInline, trimmedQuery, palette, emphasizeFirstMatch)
+            }
+        }
+
         val plainAccumulator = StringBuilder(rawInline.length)
 
         return buildAnnotatedString {
             var idx = 0
             val len = rawInline.length
+            var literalStart = 0
+
+            fun flushLiteral(endExclusive: Int) {
+                if (endExclusive > literalStart) {
+                    val segment = rawInline.substring(literalStart, endExclusive)
+                    plainAccumulator.append(segment)
+                    append(segment)
+                }
+            }
 
             while (idx < len) {
                 // 1. Inline code: `code`
                 if (rawInline[idx] == '`') {
                     val closeTick = rawInline.indexOf('`', idx + 1)
                     if (closeTick > idx + 1) {
+                        flushLiteral(idx)
                         val codePart = rawInline.substring(idx + 1, closeTick)
-                        val spanStart = plainAccumulator.length
                         plainAccumulator.append(codePart)
                         pushStyle(
                             SpanStyle(
@@ -74,10 +93,9 @@ object ReaderTextHighlighter {
                         )
                         append(codePart)
                         pop()
-                        if (spanStart >= 0) {
-                            idx = closeTick + 1
-                            continue
-                        }
+                        idx = closeTick + 1
+                        literalStart = idx
+                        continue
                     }
                 }
 
@@ -89,12 +107,14 @@ object ReaderTextHighlighter {
                     val marker = rawInline.substring(idx, idx + 2)
                     val closeIdx = rawInline.indexOf(marker, idx + 2)
                     if (closeIdx > idx + 2) {
+                        flushLiteral(idx)
                         val inner = rawInline.substring(idx + 2, closeIdx)
                         plainAccumulator.append(inner)
                         pushStyle(SpanStyle(fontWeight = FontWeight.SemiBold))
                         append(inner)
                         pop()
                         idx = closeIdx + 2
+                        literalStart = idx
                         continue
                     }
                 }
@@ -103,12 +123,14 @@ object ReaderTextHighlighter {
                 if (idx + 3 < len && rawInline[idx] == '~' && rawInline[idx + 1] == '~') {
                     val closeIdx = rawInline.indexOf("~~", idx + 2)
                     if (closeIdx > idx + 2) {
+                        flushLiteral(idx)
                         val inner = rawInline.substring(idx + 2, closeIdx)
                         plainAccumulator.append(inner)
                         pushStyle(SpanStyle(textDecoration = TextDecoration.LineThrough))
                         append(inner)
                         pop()
                         idx = closeIdx + 2
+                        literalStart = idx
                         continue
                     }
                 }
@@ -117,12 +139,14 @@ object ReaderTextHighlighter {
                 if (rawInline[idx] == '*' && idx + 2 < len && rawInline[idx + 1] != ' ') {
                     val closeIdx = rawInline.indexOf('*', idx + 1)
                     if (closeIdx > idx + 1) {
+                        flushLiteral(idx)
                         val inner = rawInline.substring(idx + 1, closeIdx)
                         plainAccumulator.append(inner)
                         pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
                         append(inner)
                         pop()
                         idx = closeIdx + 1
+                        literalStart = idx
                         continue
                     }
                 }
@@ -136,6 +160,7 @@ object ReaderTextHighlighter {
                     ) {
                         val closeParen = rawInline.indexOf(')', closeBracket + 2)
                         if (closeParen > closeBracket + 1) {
+                            flushLiteral(idx)
                             val label = rawInline.substring(idx + 1, closeBracket)
                             plainAccumulator.append(label)
                             pushStyle(
@@ -148,19 +173,16 @@ object ReaderTextHighlighter {
                             append(label)
                             pop()
                             idx = closeParen + 1
+                            literalStart = idx
                             continue
                         }
                     }
                 }
 
-                // Default literal character
-                val ch = rawInline[idx]
-                plainAccumulator.append(ch)
-                append(ch)
                 idx++
             }
+            flushLiteral(len)
 
-            val trimmedQuery = query.trim()
             if (trimmedQuery.isNotEmpty()) {
                 applySearchHighlights(
                     builder = this,
@@ -172,6 +194,8 @@ object ReaderTextHighlighter {
             }
         }
     }
+
+    private val INLINE_MARKERS = charArrayOf('`', '*', '_', '~', '[')
 
     private fun applySearchHighlights(
         builder: AnnotatedString.Builder,
