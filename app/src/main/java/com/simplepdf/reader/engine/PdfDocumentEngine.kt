@@ -268,7 +268,8 @@ class PdfDocumentEngine(private val context: Context) : Closeable {
                                 return@runCatching existing
                             }
 
-                            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
+                            // Android's PdfRenderer.Page.render strictly requires ARGB_8888.
+                            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                             // Paint opaque white background first so transparent PDFs don't render black on dark themes.
                             Canvas(bitmap).drawColor(Color.WHITE)
                             page.render(
