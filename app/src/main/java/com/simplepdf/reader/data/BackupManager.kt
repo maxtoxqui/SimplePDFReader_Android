@@ -54,6 +54,9 @@ class BackupManager private constructor(
             )
 
             openTruncatingOutputStream(targetUri).use { stream ->
+                runCatching {
+                    (stream as? java.io.FileOutputStream)?.channel?.truncate(0L)
+                }
                 stream.write(json.toByteArray(Charsets.UTF_8))
                 stream.flush()
             }

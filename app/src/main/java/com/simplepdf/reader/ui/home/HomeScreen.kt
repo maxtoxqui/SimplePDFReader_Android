@@ -366,7 +366,7 @@ fun HomeScreen(
                                 start = 20.dp,
                                 end = 20.dp,
                                 top = 16.dp,
-                                bottom = 92.dp
+                                bottom = 96.dp
                             ),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),

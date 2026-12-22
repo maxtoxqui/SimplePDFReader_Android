@@ -617,6 +617,9 @@ private fun HighlightsTabContent(
                             ) {
                                 Text(
                                     text = "$pageLabel • ${strings.colorLabel(highlight.color)}",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(end = 6.dp),
                                     style = TextStyle(
                                         fontFamily = FontFamily.SansSerif,
                                         fontWeight = FontWeight.SemiBold,
@@ -1049,6 +1052,9 @@ private fun CommentsTabContent(
                             ) {
                                 Text(
                                     text = "$pageLabel • ${strings.attachedToHighlightLabel}",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(end = 6.dp),
                                     style = TextStyle(
                                         fontFamily = FontFamily.SansSerif,
                                         fontWeight = FontWeight.SemiBold,

@@ -294,7 +294,8 @@ fun ReaderAnnotationBar(
     onDone: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isActive = uiState.annotationToolMode != AnnotationToolMode.NONE
+    val isActive = uiState.annotationToolMode != AnnotationToolMode.NONE &&
+        uiState.activeSheet == ReaderActiveSheet.NONE
     val isOriginalPdf = uiState.docType == DocumentType.PDF && !uiState.isReflowMode
 
     AnimatedVisibility(
@@ -363,7 +364,7 @@ fun ReaderAnnotationBar(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Row 1: 5 color dots + Flag + Comment + Done (✓)
@@ -373,14 +374,14 @@ fun ReaderAnnotationBar(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             AnnotationColor.entries.forEach { color ->
                                 val selected = uiState.activeHighlightColor == color
                                 Box(
                                     modifier = Modifier
-                                        .size(26.dp)
+                                        .size(24.dp)
                                         .clip(CircleShape)
                                         .background(Color(color.argb))
                                         .border(
@@ -396,7 +397,7 @@ fun ReaderAnnotationBar(
                                             imageVector = Icons.Outlined.Check,
                                             contentDescription = strings.colorLabel(color),
                                             tint = Color(0xFF191816),
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(13.dp)
                                         )
                                     }
                                 }
@@ -797,13 +798,13 @@ fun ReaderBottomToolbar(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    // Instant 1-tap theme pills (Normal, Natural Dark, Sepia)
+                    // Instant 1-tap theme pills (Normal, Dark, Sepia)
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         QuickThemeChip(
@@ -815,7 +816,7 @@ fun ReaderBottomToolbar(
                             onClick = { onSelectTheme(ReadingTheme.NORMAL) }
                         )
                         QuickThemeChip(
-                            label = strings.themeNaturalDark,
+                            label = strings.themeDarkShort,
                             swatchColor = Color(0xFF141413),
                             swatchBorder = Color(0xFF56524B),
                             selected = uiState.readingTheme == ReadingTheme.DARK,
@@ -831,6 +832,8 @@ fun ReaderBottomToolbar(
                             onClick = { onSelectTheme(ReadingTheme.SEPIA) }
                         )
                     }
+
+                    Spacer(modifier = Modifier.weight(1f))
 
                     // Clickable Page X / Y indicator -> opens Go-to-Page dialog
                     val displayedOneBased = if (isDraggingSlider) {
@@ -852,11 +855,14 @@ fun ReaderBottomToolbar(
                     ) {
                         Text(
                             text = pageLabel,
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                             style = TextStyle(
                                 fontFamily = FontFamily.SansSerif,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 color = palette.primaryInk
                             )
                         )
@@ -875,7 +881,7 @@ fun ReaderBottomToolbar(
                                 text = "A−",
                                 modifier = Modifier
                                     .clickable(onClick = onDecreaseTextSize)
-                                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
                                 style = TextStyle(
                                     fontFamily = FontFamily.Serif,
                                     fontWeight = FontWeight.Medium,
@@ -887,7 +893,7 @@ fun ReaderBottomToolbar(
                                 text = "A+",
                                 modifier = Modifier
                                     .clickable(onClick = onIncreaseTextSize)
-                                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
                                 style = TextStyle(
                                     fontFamily = FontFamily.Serif,
                                     fontWeight = FontWeight.SemiBold,
@@ -908,9 +914,9 @@ fun ReaderBottomToolbar(
                             )
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 if (uiState.horizontalLock) {
                                     Icon(
@@ -922,10 +928,12 @@ fun ReaderBottomToolbar(
                                 }
                                 Text(
                                     text = "$zoomPercent%",
+                                    maxLines = 1,
+                                    softWrap = false,
                                     style = TextStyle(
                                         fontFamily = FontFamily.SansSerif,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
+                                        fontSize = 11.5.sp,
                                         color = palette.primaryInk
                                     )
                                 )
@@ -958,13 +966,13 @@ private fun QuickThemeChip(
         border = BorderStroke(if (selected) 1.2.dp else 0.8.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(11.dp)
+                    .size(10.dp)
                     .clip(CircleShape)
                     .background(swatchColor)
                     .border(0.8.dp, swatchBorder, CircleShape)
@@ -972,6 +980,7 @@ private fun QuickThemeChip(
             Text(
                 text = label,
                 maxLines = 1,
+                softWrap = false,
                 style = TextStyle(
                     fontFamily = FontFamily.SansSerif,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,

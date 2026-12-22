@@ -480,6 +480,7 @@ fun PdfReaderCanvas(
                                     zoomScale = zoomScale,
                                     stretchToBounds = stretchZoomToScreen,
                                     palette = palette,
+                                    strings = strings,
                                     pageHighlights = highlightsByPage[pageIndex].orEmpty(),
                                     pageFlags = flagsByPage[pageIndex].orEmpty(),
                                     pageComments = commentsByPage[pageIndex].orEmpty(),
@@ -720,6 +721,7 @@ fun PdfReaderCanvas(
                             zoomScale = zoomScale,
                             stretchToBounds = stretchZoomToScreen,
                             palette = palette,
+                            strings = strings,
                             pageHighlights = highlightsByPage[pageIndex].orEmpty(),
                             pageFlags = flagsByPage[pageIndex].orEmpty(),
                             pageComments = commentsByPage[pageIndex].orEmpty(),
@@ -890,6 +892,7 @@ private fun PdfRenderedPageItem(
     zoomScale: Float,
     stretchToBounds: Boolean,
     palette: ReaderPalette,
+    strings: ReaderStrings,
     pageHighlights: List<DocumentHighlight>,
     pageFlags: List<DocumentFlag>,
     pageComments: List<DocumentComment>,
@@ -908,6 +911,7 @@ private fun PdfRenderedPageItem(
     modifier: Modifier = Modifier
 ) {
     val safeBaseWidth = renderBaseWidthPx.coerceAtLeast(240)
+    val itemScope = rememberCoroutineScope()
     var baseBitmap by remember(pageIndex) { mutableStateOf<Bitmap?>(null) }
     var hiResBitmap by remember(pageIndex) { mutableStateOf<Bitmap?>(null) }
     var hiResRenderedWidth by remember(pageIndex) { mutableIntStateOf(0) }
@@ -973,6 +977,8 @@ private fun PdfRenderedPageItem(
     val latestToolMode by rememberUpdatedState(annotationToolMode)
     val latestWordBoxes by rememberUpdatedState(wordBoxes)
     val latestPageHighlights by rememberUpdatedState(pageHighlights)
+    val latestOnAddWordHighlight by rememberUpdatedState(onAddWordHighlight)
+    val latestOnScannedPageNoText by rememberUpdatedState(onScannedPageNoText)
 
     val livePreviewWordRects = remember(dragStartNorm, dragEndNorm, wordBoxes) {
         val s = dragStartNorm
@@ -1037,14 +1043,30 @@ private fun PdfRenderedPageItem(
                                 val e = dragEndNorm
                                 val boxes = latestWordBoxes
                                 if (s != null && e != null) {
-                                    if (boxes != null && boxes.isEmpty()) {
-                                        onScannedPageNoText()
-                                    } else if (!boxes.isNullOrEmpty()) {
+                                    if (boxes == null) {
+                                        // Word boxes are still loading: await them and apply the highlight cleanly
+                                        itemScope.launch {
+                                            val loaded = getPageWordBoxes(pageIndex)
+                                            wordBoxes = loaded
+                                            if (loaded.isEmpty()) {
+                                                latestOnScannedPageNoText()
+                                            } else {
+                                                val matched = selectWordBoxesInDrag(loaded, s, e)
+                                                if (matched.isNotEmpty()) {
+                                                    val quoted = matched.joinToString(" ") { it.text }.trim()
+                                                    val mergedRects = mergeWordBoxLineRects(matched.map { it.rect })
+                                                    latestOnAddWordHighlight(quoted, mergedRects)
+                                                }
+                                            }
+                                        }
+                                    } else if (boxes.isEmpty()) {
+                                        latestOnScannedPageNoText()
+                                    } else {
                                         val matched = selectWordBoxesInDrag(boxes, s, e)
                                         if (matched.isNotEmpty()) {
                                             val quoted = matched.joinToString(" ") { it.text }.trim()
                                             val mergedRects = mergeWordBoxLineRects(matched.map { it.rect })
-                                            onAddWordHighlight(quoted, mergedRects)
+                                            latestOnAddWordHighlight(quoted, mergedRects)
                                         }
                                     }
                                 }
@@ -1283,6 +1305,40 @@ private fun PdfRenderedPageItem(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // Subtle loading pill while Word-Snap text boxes are extracting for this page
+        if (annotationToolMode == AnnotationToolMode.WORD_HIGHLIGHT && wordBoxes == null) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = palette.chromeBackground.copy(alpha = 0.94f),
+                border = BorderStroke(0.8.dp, palette.accent.copy(alpha = 0.55f)),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(12.dp),
+                        strokeWidth = 1.6.dp,
+                        color = palette.accent
+                    )
+                    Text(
+                        text = strings.preparingWordSnap,
+                        style = TextStyle(
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.sp,
+                            color = palette.primaryInk
+                        )
+                    )
                 }
             }
         }

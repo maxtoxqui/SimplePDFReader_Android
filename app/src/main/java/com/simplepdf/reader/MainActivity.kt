@@ -7,15 +7,41 @@ import android.util.Base64
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.LibraryBooks
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -23,9 +49,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.simplepdf.reader.data.DocumentRepository
 import com.simplepdf.reader.ui.home.HomeScreen
+import com.simplepdf.reader.ui.home.rememberHomeStrings
+import com.simplepdf.reader.ui.home.resolveCurrentLanguageOption
 import com.simplepdf.reader.ui.reader.ReaderScreen
 import com.simplepdf.reader.ui.theme.SimplePdfTheme
+import com.simplepdf.reader.ui.tools.ToolsScreen
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
@@ -94,6 +124,11 @@ private fun decodeUriRouteArg(encoded: String): String {
     }.getOrElse { Uri.decode(encoded) }
 }
 
+private enum class RootHomeTab {
+    LIBRARY,
+    TOOLS
+}
+
 @Composable
 private fun SimplePdfNavHost(
     repository: DocumentRepository,
@@ -101,15 +136,22 @@ private fun SimplePdfNavHost(
     onExternalUriConsumed: () -> Unit
 ) {
     val navController = rememberNavController()
+    val coroutineScope = rememberCoroutineScope()
+
+    val navigateToReader: (Uri) -> Unit = remember(navController) {
+        { uri ->
+            val encodedUri = encodeUriRouteArg(uri.toString())
+            navController.navigate("reader/$encodedUri") {
+                launchSingleTop = true
+            }
+        }
+    }
 
     LaunchedEffect(externalUri) {
         val targetUri = externalUri ?: return@LaunchedEffect
         onExternalUriConsumed()
         runCatching { repository.openAndRecordDocument(targetUri) }
-        val encodedUri = encodeUriRouteArg(targetUri.toString())
-        navController.navigate("reader/$encodedUri") {
-            launchSingleTop = true
-        }
+        navigateToReader(targetUri)
     }
 
     NavHost(
@@ -118,12 +160,13 @@ private fun SimplePdfNavHost(
         modifier = Modifier.fillMaxSize()
     ) {
         composable(route = "home") {
-            HomeScreen(
+            RootHomeShell(
                 repository = repository,
-                onOpenDocument = { uri ->
-                    val encodedUri = encodeUriRouteArg(uri.toString())
-                    navController.navigate("reader/$encodedUri") {
-                        launchSingleTop = true
+                onOpenLibraryDocument = navigateToReader,
+                onOpenToolsDocument = { uri ->
+                    coroutineScope.launch {
+                        runCatching { repository.openAndRecordDocument(uri) }
+                        navigateToReader(uri)
                     }
                 }
             )
@@ -148,6 +191,141 @@ private fun SimplePdfNavHost(
                         }
                     }
                 }
+            )
+        }
+    }
+}
+
+@Composable
+private fun RootHomeShell(
+    repository: DocumentRepository,
+    onOpenLibraryDocument: (Uri) -> Unit,
+    onOpenToolsDocument: (Uri) -> Unit
+) {
+    var selectedTab by rememberSaveable { mutableStateOf(RootHomeTab.LIBRARY) }
+    val configuration = LocalConfiguration.current
+    var currentLanguageOption by remember {
+        mutableStateOf(resolveCurrentLanguageOption())
+    }
+    LaunchedEffect(configuration) {
+        currentLanguageOption = resolveCurrentLanguageOption()
+    }
+    val strings = rememberHomeStrings(currentLanguageOption)
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            EditorialRootNavigationBar(
+                selectedTab = selectedTab,
+                libraryLabel = strings.navLibrary,
+                toolsLabel = strings.navTools,
+                onSelectTab = { selectedTab = it }
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+        ) {
+            when (selectedTab) {
+                RootHomeTab.LIBRARY -> {
+                    HomeScreen(
+                        repository = repository,
+                        onOpenDocument = onOpenLibraryDocument
+                    )
+                }
+
+                RootHomeTab.TOOLS -> {
+                    ToolsScreen(
+                        onOpenDocument = onOpenToolsDocument
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorialRootNavigationBar(
+    selectedTab: RootHomeTab,
+    libraryLabel: String,
+    toolsLabel: String,
+    onSelectTab: (RootHomeTab) -> Unit
+) {
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    Column {
+        HorizontalDivider(
+            thickness = 0.8.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            windowInsets = NavigationBarDefaults.windowInsets
+        ) {
+            NavigationBarItem(
+                selected = selectedTab == RootHomeTab.LIBRARY,
+                onClick = { onSelectTab(RootHomeTab.LIBRARY) },
+                icon = {
+                    Icon(
+                        imageVector = if (selectedTab == RootHomeTab.LIBRARY) {
+                            Icons.Filled.LibraryBooks
+                        } else {
+                            Icons.Outlined.LibraryBooks
+                        },
+                        contentDescription = libraryLabel,
+                        modifier = Modifier.size(22.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = libraryLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        letterSpacing = 0.2.sp,
+                        maxLines = 1
+                    )
+                },
+                alwaysShowLabel = true,
+                colors = itemColors
+            )
+
+            NavigationBarItem(
+                selected = selectedTab == RootHomeTab.TOOLS,
+                onClick = { onSelectTab(RootHomeTab.TOOLS) },
+                icon = {
+                    Icon(
+                        imageVector = if (selectedTab == RootHomeTab.TOOLS) {
+                            Icons.Filled.Build
+                        } else {
+                            Icons.Outlined.Build
+                        },
+                        contentDescription = toolsLabel,
+                        modifier = Modifier.size(22.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = toolsLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        letterSpacing = 0.2.sp,
+                        maxLines = 1
+                    )
+                },
+                alwaysShowLabel = true,
+                colors = itemColors
             )
         }
     }

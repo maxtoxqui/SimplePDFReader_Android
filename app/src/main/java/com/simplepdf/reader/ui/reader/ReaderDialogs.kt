@@ -348,11 +348,13 @@ fun GoToPageDialog(
                             onClick = { onJumpToPageZeroBased(0) },
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, palette.hairline),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
                                 text = "${strings.firstPage} (1)",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 style = TextStyle(fontSize = 12.sp, color = palette.primaryInk)
                             )
                         }
@@ -360,11 +362,13 @@ fun GoToPageDialog(
                             onClick = { onJumpToPageZeroBased(safeTotal - 1) },
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, palette.hairline),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
                                 text = "${strings.lastPage} ($safeTotal)",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 style = TextStyle(fontSize = 12.sp, color = palette.primaryInk)
                             )
                         }
@@ -1108,6 +1112,8 @@ fun AnnotatePassageDialog(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = strings.addFlagAction,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             style = TextStyle(
                                 fontFamily = FontFamily.SansSerif,
                                 fontSize = 12.sp,
@@ -1122,7 +1128,7 @@ fun AnnotatePassageDialog(
                         },
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(0.8.dp, palette.hairline),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
@@ -1134,6 +1140,8 @@ fun AnnotatePassageDialog(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = strings.addCommentAction,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             style = TextStyle(
                                 fontFamily = FontFamily.SansSerif,
                                 fontSize = 12.sp,

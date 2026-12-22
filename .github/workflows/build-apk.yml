@@ -44,26 +44,26 @@ jobs:
       - name: Assemble Optimized Release APK
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Prepare SimplePDF-Milestone2 APK
+      - name: Prepare SimplePDF-v1.0.0 APK
         run: |
-          cp app/build/outputs/apk/release/app-release.apk SimplePDF-Milestone2.apk
+          cp app/build/outputs/apk/release/app-release.apk SimplePDF-v1.0.0.apk
 
-      - name: Upload SimplePDF-Milestone2.apk
+      - name: Upload SimplePDF-v1.0.0.apk
         uses: actions/upload-artifact@v4
         with:
-          name: SimplePDF-Milestone2.apk
-          path: SimplePDF-Milestone2.apk
+          name: SimplePDF-v1.0.0.apk
+          path: SimplePDF-v1.0.0.apk
           if-no-files-found: error
 
-      - name: Attach SimplePDF-Milestone2.apk to v0.2.0-milestone2 release
+      - name: Attach SimplePDF-v1.0.0.apk to v1.0.0 release
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.2.0-milestone2 > /dev/null 2>&1; then
-            gh release upload v0.2.0-milestone2 SimplePDF-Milestone2.apk --clobber
+          if gh release view v1.0.0 > /dev/null 2>&1; then
+            gh release upload v1.0.0 SimplePDF-v1.0.0.apk --clobber
           else
-            gh release create v0.2.0-milestone2 SimplePDF-Milestone2.apk \
-              --title "Simple PDF — Milestone 2 (Highlights, Flags, Comments, Drawer & Backup)" \
-              --notes "Milestone 2 build for Realme C53 (Android 15). Adds 5-color Word-Snap & Finger-Draw highlighting, customizable Flags, Comments, 4-tab Slide-Out Document Drawer (Chapters / Highlights / Flags / Comments), Export Annotated PDF Copy, and Local JSON Backup & Restore."
+            gh release create v1.0.0 SimplePDF-v1.0.0.apk \
+              --title "Simple PDF v1.0.0 — Complete Offline Android 15 Reader & PDF Studio" \
+              --notes "Complete release for Realme C53 (Android 15) — 100% offline with zero internet permissions. Includes Milestones 1, 2, and 3: Editorial PDF & Markdown Reader (Normal / Natural Dark / Sepia, crisp high-DPI zoom + Stretch Zoom, Horizontal Drift Lock, A-/A+ Reflow, Password PDFs, Search & Page Jump), 5-Color Word-Snap & Marker Highlighting, Flags, Comments, 4-Tab Slide-Out Document Drawer, Annotated PDF Export, Local JSON Backup/Restore, Merge PDFs, Visual Page Organizer & Split (thumbnails + page ranges), and 100% Offline Conversions (Images, Word .docx, Markdown .md, and Text .txt ↔ PDF) in English & Spanish."
           fi

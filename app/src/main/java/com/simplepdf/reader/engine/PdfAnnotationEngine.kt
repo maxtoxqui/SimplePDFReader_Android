@@ -128,12 +128,12 @@ class PdfAnnotationEngine(private val context: Context) {
                     val page = doc.getPage(pageIndex)
                     val box = page.cropBox ?: page.mediaBox
                     val rotation = ((page.rotation % 360) + 360) % 360
-                    val fallbackPageWidth = if (rotation == 90 || rotation == 270) box.height else box.width
-                    val fallbackPageHeight = if (rotation == 90 || rotation == 270) box.width else box.height
+                    val visualPageWidth = if (rotation == 90 || rotation == 270) box.height else box.width
+                    val visualPageHeight = if (rotation == 90 || rotation == 270) box.width else box.height
 
                     val stripper = WordBoxTextStripper(
-                        fallbackPageWidth = fallbackPageWidth,
-                        fallbackPageHeight = fallbackPageHeight
+                        visualPageWidth = visualPageWidth,
+                        visualPageHeight = visualPageHeight
                     ).apply {
                         sortByPosition = true
                         startPage = pageIndex + 1
@@ -186,10 +186,22 @@ class PdfAnnotationEngine(private val context: Context) {
                     val ph = mediaBox.height
                     val ox = mediaBox.lowerLeftX
                     val oy = mediaBox.lowerLeftY
-                    if (pw <= 0f || ph <= 0f) continue
+                    if (!pw.isFinite() || !ph.isFinite() || pw <= 0f || ph <= 0f) continue
 
-                    fun toPdfX(normX: Float): Float = ox + normX.coerceIn(0f, 1f) * pw
-                    fun toPdfY(normY: Float): Float = oy + (1f - normY.coerceIn(0f, 1f)) * ph
+                    val rotation = ((page.rotation % 360) + 360) % 360
+                    val visualWidth = if (rotation == 90 || rotation == 270) ph else pw
+
+                    // Maps visual top-left normalized (0..1) coordinates to unrotated PDF user-space (x, y)
+                    fun toPdfPoint(normX: Float, normY: Float): Pair<Float, Float> {
+                        val nx = normX.coerceIn(0f, 1f)
+                        val ny = normY.coerceIn(0f, 1f)
+                        return when (rotation) {
+                            90 -> (ox + ny * pw) to (oy + nx * ph)
+                            180 -> (ox + (1f - nx) * pw) to (oy + ny * ph)
+                            270 -> (ox + (1f - ny) * pw) to (oy + (1f - nx) * ph)
+                            else -> (ox + nx * pw) to (oy + (1f - ny) * ph)
+                        }
+                    }
 
                     val pageHighlights = highlightsByPage[pageIndex].orEmpty()
                     val pageFlags = flagsByPage[pageIndex].orEmpty()
@@ -197,7 +209,7 @@ class PdfAnnotationEngine(private val context: Context) {
 
                     val drawableHighlights = pageHighlights.filter { h ->
                         (h.kind == HighlightKind.PDF_WORD_BOXES && h.rects.isNotEmpty()) ||
-                            (h.kind == HighlightKind.PDF_FREEHAND && h.freehandPath.isNotEmpty())
+                            (h.kind == HighlightKind.PDF_FREEHAND && h.freehandPath.any { it.x.isFinite() && it.y.isFinite() })
                     }
 
                     if (drawableHighlights.isNotEmpty()) {
@@ -220,36 +232,48 @@ class PdfAnnotationEngine(private val context: Context) {
                                     HighlightKind.PDF_WORD_BOXES -> {
                                         cs.setNonStrokingColor(r, g, b)
                                         for (rect in highlight.rects) {
-                                            val left = rect.left.coerceIn(0f, 1f)
-                                            val right = rect.right.coerceIn(0f, 1f)
-                                            val top = rect.top.coerceIn(0f, 1f)
-                                            val bottom = rect.bottom.coerceIn(0f, 1f)
-                                            val width = (right - left) * pw
-                                            val height = (bottom - top) * ph
-                                            if (width > 0f && height > 0f) {
-                                                cs.addRect(toPdfX(left), toPdfY(bottom), width, height)
+                                            if (!rect.left.isFinite() || !rect.right.isFinite() ||
+                                                !rect.top.isFinite() || !rect.bottom.isFinite()
+                                            ) continue
+                                            val left = minOf(rect.left, rect.right).coerceIn(0f, 1f)
+                                            val right = maxOf(rect.left, rect.right).coerceIn(0f, 1f)
+                                            val top = minOf(rect.top, rect.bottom).coerceIn(0f, 1f)
+                                            val bottom = maxOf(rect.top, rect.bottom).coerceIn(0f, 1f)
+                                            val (x1, y1) = toPdfPoint(left, top)
+                                            val (x2, y2) = toPdfPoint(right, bottom)
+                                            val rx = minOf(x1, x2)
+                                            val ry = minOf(y1, y2)
+                                            val width = kotlin.math.abs(x2 - x1)
+                                            val height = kotlin.math.abs(y2 - y1)
+                                            if (width > 0.1f && height > 0.1f) {
+                                                cs.addRect(rx, ry, width, height)
                                                 cs.fill()
                                             }
                                         }
                                     }
 
                                     HighlightKind.PDF_FREEHAND -> {
-                                        val points = highlight.freehandPath
+                                        val points = highlight.freehandPath.filter {
+                                            it.x.isFinite() && it.y.isFinite()
+                                        }
                                         if (points.isNotEmpty()) {
+                                            val strokeRatio = highlight.strokeWidthRatio
+                                                .takeIf { it.isFinite() && it > 0f }
+                                                ?: 0.024f
                                             cs.setStrokingColor(r, g, b)
                                             cs.setLineCapStyle(1)
                                             cs.setLineJoinStyle(1)
-                                            cs.setLineWidth((highlight.strokeWidthRatio * pw).coerceIn(4f, 36f))
+                                            cs.setLineWidth((strokeRatio * visualWidth).coerceIn(4f, 36f))
                                             val start = points.first()
-                                            val startX = toPdfX(start.x)
-                                            val startY = toPdfY(start.y)
+                                            val (startX, startY) = toPdfPoint(start.x, start.y)
                                             cs.moveTo(startX, startY)
                                             if (points.size == 1) {
                                                 cs.lineTo(startX + 0.5f, startY)
                                             } else {
                                                 for (i in 1 until points.size) {
                                                     val pt = points[i]
-                                                    cs.lineTo(toPdfX(pt.x), toPdfY(pt.y))
+                                                    val (px, py) = toPdfPoint(pt.x, pt.y)
+                                                    cs.lineTo(px, py)
                                                 }
                                             }
                                             cs.stroke()
@@ -267,23 +291,31 @@ class PdfAnnotationEngine(private val context: Context) {
                     var marginNoteSlot = 0
 
                     fun nextMarginAnchor(): Pair<Float, Float> {
-                        val x = ox + pw - STICKY_NOTE_SIZE - STICKY_NOTE_MARGIN
-                        val y = oy + ph - STICKY_NOTE_MARGIN - (marginNoteSlot * (STICKY_NOTE_SIZE + 6f))
+                        val normX = 0.94f
+                        val normY = (0.04f + marginNoteSlot * 0.055f).coerceIn(0.02f, 0.94f)
                         marginNoteSlot++
-                        return x to y
+                        return toPdfPoint(normX, normY)
                     }
 
                     fun highlightAnchor(highlight: DocumentHighlight): Pair<Float, Float>? {
                         return when {
                             highlight.rects.isNotEmpty() -> {
-                                val normX = highlight.rects.maxOf { it.right }
-                                val normY = highlight.rects.minOf { it.top }
-                                toPdfX(normX) to toPdfY(normY)
+                                val finiteRects = highlight.rects.filter {
+                                    it.right.isFinite() && it.top.isFinite()
+                                }
+                                if (finiteRects.isEmpty()) return null
+                                val normX = finiteRects.maxOf { it.right }
+                                val normY = finiteRects.minOf { it.top }
+                                toPdfPoint(normX, normY)
                             }
                             highlight.freehandPath.isNotEmpty() -> {
-                                val normX = highlight.freehandPath.maxOf { it.x }
-                                val normY = highlight.freehandPath.minOf { it.y }
-                                toPdfX(normX) to toPdfY(normY)
+                                val finitePts = highlight.freehandPath.filter {
+                                    it.x.isFinite() && it.y.isFinite()
+                                }
+                                if (finitePts.isEmpty()) return null
+                                val normX = finitePts.maxOf { it.x }
+                                val normY = finitePts.minOf { it.y }
+                                toPdfPoint(normX, normY)
                             }
                             else -> null
                         }
@@ -492,8 +524,8 @@ class PdfAnnotationEngine(private val context: Context) {
     }
 
     private class WordBoxTextStripper(
-        private val fallbackPageWidth: Float,
-        private val fallbackPageHeight: Float
+        private val visualPageWidth: Float,
+        private val visualPageHeight: Float
     ) : PDFTextStripper() {
 
         val wordBoxes: MutableList<PdfWordBox> = mutableListOf()
@@ -514,8 +546,12 @@ class PdfAnnotationEngine(private val context: Context) {
 
                 if (wordText.isNotEmpty()) {
                     val sample = currentWord.first()
-                    val pageWidth = sample.pageWidth.takeIf { it > 0f } ?: fallbackPageWidth
-                    val pageHeight = sample.pageHeight.takeIf { it > 0f } ?: fallbackPageHeight
+                    val pageWidth = visualPageWidth.takeIf { it.isFinite() && it > 0f }
+                        ?: sample.pageWidth.takeIf { it.isFinite() && it > 0f }
+                        ?: 0f
+                    val pageHeight = visualPageHeight.takeIf { it.isFinite() && it > 0f }
+                        ?: sample.pageHeight.takeIf { it.isFinite() && it > 0f }
+                        ?: 0f
 
                     if (pageWidth > 0f && pageHeight > 0f) {
                         var minX = Float.MAX_VALUE
@@ -524,41 +560,52 @@ class PdfAnnotationEngine(private val context: Context) {
                         var maxBottom = -Float.MAX_VALUE
 
                         for (tp in currentWord) {
-                            val x = tp.xDirAdj
-                            val width = tp.widthDirAdj.coerceAtLeast(0f)
-                            val yBaseline = tp.yDirAdj
-                            val rawHeight = tp.heightDir
+                            val rawX = tp.x
+                            val rawWidth = tp.width
+                            val rawYBaseline = tp.y
+                            if (!rawX.isFinite() || !rawWidth.isFinite() || !rawYBaseline.isFinite()) {
+                                continue
+                            }
+                            val xStart = minOf(rawX, rawX + rawWidth)
+                            val xEnd = maxOf(rawX, rawX + rawWidth)
+                            val rawHeight = tp.height.takeIf { it.isFinite() && it > 0f }
+                                ?: tp.heightDir.takeIf { it.isFinite() && it > 0f }
+                                ?: 0f
                             val glyphHeight = when {
                                 rawHeight > 0f -> rawHeight
-                                tp.fontSizeInPt > 0f -> tp.fontSizeInPt
+                                tp.fontSizeInPt.isFinite() && tp.fontSizeInPt > 0f -> tp.fontSizeInPt
                                 else -> 10f
                             }
-                            val top = yBaseline - glyphHeight
-                            val bottom = yBaseline + (glyphHeight * DESCENT_PADDING_RATIO)
+                            val rawTop = rawYBaseline - glyphHeight
+                            val rawBottom = rawYBaseline + (glyphHeight * DESCENT_PADDING_RATIO)
+                            val top = minOf(rawTop, rawBottom)
+                            val bottom = maxOf(rawTop, rawBottom)
 
-                            if (x < minX) minX = x
-                            if (x + width > maxX) maxX = x + width
+                            if (xStart < minX) minX = xStart
+                            if (xEnd > maxX) maxX = xEnd
                             if (top < minTop) minTop = top
                             if (bottom > maxBottom) maxBottom = bottom
                         }
 
-                        val normLeft = (minX / pageWidth).coerceIn(0f, 1f)
-                        val normRight = (maxX / pageWidth).coerceIn(0f, 1f)
-                        val normTop = (minTop / pageHeight).coerceIn(0f, 1f)
-                        val normBottom = (maxBottom / pageHeight).coerceIn(0f, 1f)
+                        if (minX < maxX && minTop < maxBottom) {
+                            val normLeft = (minX / pageWidth).coerceIn(0f, 1f)
+                            val normRight = (maxX / pageWidth).coerceIn(0f, 1f)
+                            val normTop = (minTop / pageHeight).coerceIn(0f, 1f)
+                            val normBottom = (maxBottom / pageHeight).coerceIn(0f, 1f)
 
-                        if (normRight > normLeft && normBottom > normTop) {
-                            wordBoxes.add(
-                                PdfWordBox(
-                                    text = wordText,
-                                    rect = NormalizedRect(
-                                        left = normLeft,
-                                        top = normTop,
-                                        right = normRight,
-                                        bottom = normBottom
+                            if (normRight > normLeft + 1e-4f && normBottom > normTop + 1e-4f) {
+                                wordBoxes.add(
+                                    PdfWordBox(
+                                        text = wordText,
+                                        rect = NormalizedRect(
+                                            left = normLeft,
+                                            top = normTop,
+                                            right = normRight,
+                                            bottom = normBottom
+                                        )
                                     )
                                 )
-                            )
+                            }
                         }
                     }
                 }

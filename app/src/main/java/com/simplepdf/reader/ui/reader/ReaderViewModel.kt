@@ -156,7 +156,7 @@ class ReaderViewModel(
     private val pdfAnnotationEngine = PdfAnnotationEngine(appContext)
     private val annotationRepository = AnnotationRepository.getInstance(appContext)
     private val extractedPageTextCache = Collections.synchronizedMap(HashMap<Int, String>())
-    private val wordBoxesCache = Collections.synchronizedMap(HashMap<Int, List<PdfWordBox>>())
+    private val wordBoxesCache = android.util.LruCache<Int, List<PdfWordBox>>(24)
 
     private var currentPassword: String? = null
 
@@ -294,7 +294,8 @@ class ReaderViewModel(
 
     private suspend fun openPdfInternal(uri: Uri, password: String?, restoredPage: Int) {
         extractedPageTextCache.clear()
-        wordBoxesCache.clear()
+        synchronized(wordBoxesCache) { wordBoxesCache.evictAll() }
+        pdfAnnotationEngine.clearCache()
         when (val result = pdfEngine.open(uri, password)) {
             is PdfOpenResult.PasswordRequired -> {
                 _uiState.update {
@@ -841,12 +842,16 @@ class ReaderViewModel(
         if (!_uiState.value.isReady || _uiState.value.docType != DocumentType.PDF) {
             return emptyList()
         }
-        wordBoxesCache[pageIndex]?.let { return it }
+        synchronized(wordBoxesCache) {
+            wordBoxesCache.get(pageIndex)?.let { return it }
+        }
         val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return emptyList()
         val boxes = runCatching {
             pdfAnnotationEngine.extractPageWordBoxes(uri, pageIndex, currentPassword)
         }.getOrDefault(emptyList())
-        wordBoxesCache[pageIndex] = boxes
+        synchronized(wordBoxesCache) {
+            wordBoxesCache.put(pageIndex, boxes)
+        }
         return boxes
     }
 
@@ -1240,6 +1245,9 @@ class ReaderViewModel(
 
     override fun onCleared() {
         flushReadingStateNow()
+        extractedPageTextCache.clear()
+        synchronized(wordBoxesCache) { wordBoxesCache.evictAll() }
+        runCatching { pdfAnnotationEngine.clearCache() }
         runCatching { pdfEngine.close() }
         super.onCleared()
     }
