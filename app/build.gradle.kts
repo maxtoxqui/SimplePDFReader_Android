@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.simplepdf.reader"
+    namespace = "com.simpleopen.reader"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.simplepdf.reader"
+        applicationId = "com.simpleopen.reader"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
