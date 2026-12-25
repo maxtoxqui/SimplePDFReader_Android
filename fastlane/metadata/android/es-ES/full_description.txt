@@ -1,0 +1,10 @@
+Simple Reader es un lector y estudio de documentos PDF, Markdown y texto 100% libre y de código abierto (GPLv3) que funciona completamente sin conexión. Parte de la suite Simple Open.
+
+Funciones principales:
+• Lee documentos PDF y Markdown con desplazamiento vertical continuo o modo libro, zoom nítido, bloqueo de deriva horizontal y modo de lectura adaptable (Reflow)
+• Resalta pasajes en 5 colores (ajuste a texto o marcador libre), agrega marcadores y comentarios, navega capítulos y exporta copias PDF anotadas
+• Une PDFs y organiza, rota, elimina, extrae o divide páginas visualmente por rango, guardando siempre una copia nueva sin alterar los originales
+• Convierte sin conexión entre PDF e imágenes PNG/JPG, Word (.docx), Markdown (.md) y texto plano (.txt)
+• Biblioteca local con documentos fijados, búsqueda por título, filtros por formato y respaldo y restauración local en JSON
+• Interfaz Material 3 con temas del sistema, claro, oscuro y negro AMOLED, color dinámico opcional en Android 12+ y cambio de idioma por aplicación (English / Español)
+• Sin anuncios, sin analíticas, sin rastreadores, sin servicios propietarios y sin permisos de red
