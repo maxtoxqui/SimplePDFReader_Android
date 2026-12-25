@@ -379,8 +379,8 @@ private fun EditorialFilterPill(
 @Composable
 fun EditorialSectionHeader(
     title: String,
-    count: Int? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    count: Int? = null
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),

@@ -44,14 +44,17 @@
     <string name="settings_backup_restore_failed">No se pudo restaurar el respaldo. Selecciona un archivo de respaldo válido.</string>
     <plurals name="settings_backup_docs">
         <item quantity="one">%d doc</item>
+        <item quantity="many">%d docs</item>
         <item quantity="other">%d docs</item>
     </plurals>
     <plurals name="settings_backup_highlights">
         <item quantity="one">%d resaltado</item>
+        <item quantity="many">%d resaltados</item>
         <item quantity="other">%d resaltados</item>
     </plurals>
     <plurals name="settings_backup_notes">
         <item quantity="one">%d nota</item>
+        <item quantity="many">%d notas</item>
         <item quantity="other">%d notas</item>
     </plurals>
 
@@ -79,6 +82,7 @@
     <string name="home_view_grid">Vista de cuadrícula</string>
     <plurals name="home_document_count">
         <item quantity="one">%d documento</item>
+        <item quantity="many">%d documentos</item>
         <item quantity="other">%d documentos</item>
     </plurals>
 
@@ -386,22 +390,27 @@
     <string name="tools_exported_images_summary">Se exportaron %1$s (.%2$s) en la carpeta seleccionada.</string>
     <plurals name="tools_page_count">
         <item quantity="one">%d página</item>
+        <item quantity="many">%d páginas</item>
         <item quantity="other">%d páginas</item>
     </plurals>
     <plurals name="tools_file_count">
         <item quantity="one">%d archivo</item>
+        <item quantity="many">%d archivos</item>
         <item quantity="other">%d archivos</item>
     </plurals>
     <plurals name="tools_image_count">
         <item quantity="one">%d imagen</item>
+        <item quantity="many">%d imágenes</item>
         <item quantity="other">%d imágenes</item>
     </plurals>
     <plurals name="tools_selected_count">
         <item quantity="one">%d seleccionada</item>
+        <item quantity="many">%d seleccionadas</item>
         <item quantity="other">%d seleccionadas</item>
     </plurals>
     <plurals name="tools_range_valid_summary">
         <item quantity="one">Se extraerá %d página</item>
+        <item quantity="many">Se extraerán %d páginas</item>
         <item quantity="other">Se extraerán %d páginas</item>
     </plurals>
 </resources>

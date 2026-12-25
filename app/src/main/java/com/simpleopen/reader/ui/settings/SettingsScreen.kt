@@ -6,18 +6,22 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
@@ -125,12 +129,17 @@ fun SettingsScreen(
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 ListItem(
+                    modifier = Modifier.toggleable(
+                        value = state.settings.dynamicColor,
+                        role = Role.Switch,
+                        onValueChange = viewModel::onDynamicColorChanged
+                    ),
                     headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
                     supportingContent = { Text(stringResource(R.string.settings_dynamic_color_desc)) },
                     trailingContent = {
                         Switch(
                             checked = state.settings.dynamicColor,
-                            onCheckedChange = viewModel::onDynamicColorChanged
+                            onCheckedChange = null
                         )
                     }
                 )
@@ -195,6 +204,7 @@ fun SettingsScreen(
                     iconVector = Icons.Outlined.Download,
                     onClick = {
                         runCatching { exportLauncher.launch("SimpleReader-Backup-${LocalDate.now()}.json") }
+                            .onFailure { viewModel.onBackupExportLaunchFailed() }
                     },
                     modifier = Modifier.weight(1f)
                 )
@@ -209,7 +219,10 @@ fun SettingsScreen(
                     iconVector = Icons.Outlined.Upload,
                     onClick = {
                         runCatching { restoreLauncher.launch(BackupPickerMimeTypes) }
-                            .onFailure { runCatching { restoreLauncher.launch(arrayOf("*/*")) } }
+                            .onFailure {
+                                runCatching { restoreLauncher.launch(arrayOf("*/*")) }
+                                    .onFailure { viewModel.onBackupRestoreLaunchFailed() }
+                            }
                     },
                     modifier = Modifier.weight(1f)
                 )
@@ -228,8 +241,7 @@ fun SettingsScreen(
                 headlineContent = { Text(stringResource(R.string.settings_about_foss_note)) }
             )
             ListItem(
-                modifier = Modifier.selectable(
-                    selected = false,
+                modifier = Modifier.clickable(
                     role = Role.Button,
                     onClick = {
                         try {
@@ -246,6 +258,7 @@ fun SettingsScreen(
                 headlineContent = { Text(stringResource(R.string.settings_about_source)) },
                 supportingContent = { Text(SOURCE_REPO_URL.removePrefix("https://")) }
             )
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

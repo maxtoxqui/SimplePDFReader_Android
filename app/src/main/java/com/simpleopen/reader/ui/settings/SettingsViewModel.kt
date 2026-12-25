@@ -122,5 +122,13 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun onBackupExportLaunchFailed() {
+        viewModelScope.launch { eventChannel.send(SettingsEvent.BackupExportFailed) }
+    }
+
+    fun onBackupRestoreLaunchFailed() {
+        viewModelScope.launch { eventChannel.send(SettingsEvent.BackupRestoreFailed) }
+    }
+
     private data class BackupBusy(val exporting: Boolean = false, val restoring: Boolean = false)
 }
