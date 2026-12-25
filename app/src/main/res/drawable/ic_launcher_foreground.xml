@@ -4,32 +4,9 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Understated editorial bookplate / folio page mark in warm ivory #FAF8F5 with antique bronze ribbon #C5A47E -->
-    <!-- Outer folio sheet outline -->
+    <!-- Document sheet with folded top-right corner and three horizontal text lines cut out -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M34,27 L64,27 L74,37 L74,81 L34,81 Z"
-        android:strokeWidth="2.4"
-        android:strokeColor="#FAF8F5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <!-- Folded page corner -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M64,27 L64,37 L74,37"
-        android:strokeWidth="2.2"
-        android:strokeColor="#FAF8F5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <!-- Bookmark ribbon descending from top-left spine -->
-    <path
-        android:fillColor="#C5A47E"
-        android:pathData="M41,27 L48,27 L48,47 L44.5,43.5 L41,47 Z" />
-    <!-- Crisp editorial typographic rules -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M42,56 L66,56 M42,63 L66,63 M42,70 L57,70"
-        android:strokeWidth="2.2"
-        android:strokeColor="#FAF8F5"
-        android:strokeLineCap="round" />
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M39,29 L57,29 L57,42 Q57,45 60,45 L73,45 L73,75 Q73,79 69,79 L39,79 Q35,79 35,75 L35,33 Q35,29 39,29 Z M60.5,29 L73,41.5 L62,41.5 Q60.5,41.5 60.5,40 Z M43,52 L65,52 Q67,52 67,54 Q67,56 65,56 L43,56 Q41,56 41,54 Q41,52 43,52 Z M43,60.5 L65,60.5 Q67,60.5 67,62.5 Q67,64.5 65,64.5 L43,64.5 Q41,64.5 41,62.5 Q41,60.5 43,60.5 Z M43,69 L57,69 Q59,69 59,71 Q59,73 57,73 L43,73 Q41,73 41,71 Q41,69 43,69 Z" />
 </vector>
