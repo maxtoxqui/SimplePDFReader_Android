@@ -1,0 +1,10 @@
+Simple Reader is a 100% Free & Open Source (GPLv3) offline-first PDF, Markdown, and document reader and studio for Android. Part of the Simple Open suite.
+
+Key features:
+• Read PDF and Markdown documents with continuous vertical scroll or book pager modes, crisp zoom, horizontal drift lock, and PDF Reflow text mode
+• Highlight passages in 5 colors (word-snap or freehand marker), add flags and comments, browse chapters, and export annotated PDF copies
+• Merge PDFs, visually organize, rotate, delete, extract, or split PDF pages by range — always saving as a new copy so originals stay untouched
+• Convert offline between PDF and PNG/JPG images, Word (.docx), Markdown (.md), and plain text (.txt)
+• Local-first library with pinned documents, title search, format filters, and offline JSON backup & restore
+• Material 3 interface with System, Light, Dark, and AMOLED Black themes, optional Android 12+ dynamic color, and per-app English & Español switching
+• Zero ads, zero analytics, zero trackers, zero proprietary services, and zero network permissions
