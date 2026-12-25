@@ -47,7 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.simpleopen.reader.engine.PdfOrganizerEngine
-import com.simpleopen.reader.model.MergeSourceItem
+import com.simpleopen.reader.domain.model.MergeSourceItem
 import kotlinx.coroutines.launch
 import java.util.UUID
 

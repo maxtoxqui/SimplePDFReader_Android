@@ -199,7 +199,9 @@ internal fun ToolErrorBanner(
                     border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Text(
-                        text = "OK",
+                        text = androidx.compose.ui.res.stringResource(
+                            com.simpleopen.reader.R.string.tools_ok_action
+                        ),
                         style = MaterialTheme.typography.labelMedium
                     )
                 }

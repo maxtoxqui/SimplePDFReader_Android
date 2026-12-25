@@ -1,16 +1,16 @@
 package com.simpleopen.reader.ui.tools
 
-import androidx.appcompat.app.AppCompatDelegate
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.core.os.ConfigurationCompat
-import java.util.Locale
+import androidx.compose.ui.platform.LocalContext
+import com.simpleopen.reader.R
 
 @Immutable
 data class ToolsStrings(
-    val isSpanish: Boolean,
+    private val resources: Resources,
     // Hub
     val hubTitle: String,
     val hubSubtitle: String,
@@ -102,253 +102,131 @@ data class ToolsStrings(
     val exportTextButton: String,
     val invalidRangeError: String
 ) {
-    fun formatPageCount(count: Int): String = if (isSpanish) {
-        if (count == 1) "1 página" else "$count páginas"
-    } else {
-        if (count == 1) "1 page" else "$count pages"
-    }
+    fun formatPageCount(count: Int): String =
+        resources.getQuantityString(R.plurals.tools_page_count, count, count)
 
-    fun formatFileCount(count: Int): String = if (isSpanish) {
-        if (count == 1) "1 archivo" else "$count archivos"
-    } else {
-        if (count == 1) "1 file" else "$count files"
-    }
+    fun formatFileCount(count: Int): String =
+        resources.getQuantityString(R.plurals.tools_file_count, count, count)
 
-    fun formatImageCount(count: Int): String = if (isSpanish) {
-        if (count == 1) "1 imagen" else "$count imágenes"
-    } else {
-        if (count == 1) "1 image" else "$count images"
-    }
+    fun formatImageCount(count: Int): String =
+        resources.getQuantityString(R.plurals.tools_image_count, count, count)
 
-    fun formatPageBadge(pageNumber: Int): String = if (isSpanish) {
-        "Pág. $pageNumber"
-    } else {
-        "Page $pageNumber"
-    }
+    fun formatPageBadge(pageNumber: Int): String =
+        resources.getString(R.string.tools_page_badge, pageNumber)
 
-    fun formatSelectedCount(count: Int): String = if (isSpanish) {
-        if (count == 1) "1 seleccionada" else "$count seleccionadas"
-    } else {
-        "$count selected"
-    }
+    fun formatSelectedCount(count: Int): String =
+        resources.getQuantityString(R.plurals.tools_selected_count, count, count)
 
-    fun formatRangeValidSummary(count: Int): String = if (isSpanish) {
-        if (count == 1) "Se extraerá 1 página" else "Se extraerán $count páginas"
-    } else {
-        if (count == 1) "1 page will be exported" else "$count pages will be exported"
-    }
+    fun formatRangeValidSummary(count: Int): String =
+        resources.getQuantityString(R.plurals.tools_range_valid_summary, count, count)
 
-    fun formatMergedSummary(pageCount: Int): String = if (isSpanish) {
-        "Se guardó una copia combinada con ${formatPageCount(pageCount)}."
-    } else {
-        "Saved merged copy with ${formatPageCount(pageCount)}."
-    }
+    fun formatMergedSummary(pageCount: Int): String =
+        resources.getString(R.string.tools_merged_summary, formatPageCount(pageCount))
 
-    fun formatSavedPagesSummary(pageCount: Int): String = if (isSpanish) {
-        "Nueva copia PDF guardada con ${formatPageCount(pageCount)}."
-    } else {
-        "New PDF copy saved with ${formatPageCount(pageCount)}."
-    }
+    fun formatSavedPagesSummary(pageCount: Int): String =
+        resources.getString(R.string.tools_saved_pages_summary, formatPageCount(pageCount))
 
-    fun formatExportedImagesSummary(count: Int, extension: String): String = if (isSpanish) {
-        "Se exportaron ${formatImageCount(count)} (.${extension}) en la carpeta seleccionada."
-    } else {
-        "Exported ${formatImageCount(count)} (.${extension}) to the selected folder."
-    }
+    fun formatExportedImagesSummary(count: Int, extension: String): String =
+        resources.getString(
+            R.string.tools_exported_images_summary,
+            formatImageCount(count),
+            extension
+        )
 }
-
-private val EnglishToolsStrings = ToolsStrings(
-    isSpanish = false,
-    hubTitle = "Document Tools",
-    hubSubtitle = "100% Offline • Originals stay untouched",
-    sectionPdfStudio = "PDF Studio",
-    sectionOfflineConversions = "Offline Conversions (To & From PDF)",
-    toolMergeTitle = "Merge PDFs",
-    toolMergeDesc = "Combine 2 or more PDFs in custom order into a new copy.",
-    toolOrganizerTitle = "Organize & Split PDF",
-    toolOrganizerDesc = "Visual page grid to reorder, rotate, delete, extract, or split by page range.",
-    toolImagesTitle = "Images (.png, .jpg) ↔ PDF",
-    toolImagesDesc = "Combine photos into a PDF or export PDF pages as PNG/JPG images.",
-    toolDocxTitle = "Word (.docx) ↔ PDF",
-    toolDocxDesc = "Convert Word documents to PDF or export PDF text to .docx.",
-    toolDocxNote = "Best-effort offline layout for text, headings, lists, tables & images",
-    toolMarkdownTitle = "Markdown (.md) ↔ PDF",
-    toolMarkdownDesc = "Render Markdown into clean A4 PDF pages or extract PDF text to Markdown.",
-    toolTextTitle = "Plain Text (.txt) ↔ PDF",
-    toolTextDesc = "Paginate plain text into a readable PDF or extract text from any PDF.",
-    backContentDesc = "Back to Document Tools",
-    openInReader = "Open in Reader",
-    doneAction = "Done",
-    clearAction = "Clear",
-    removeAction = "Remove",
-    moveUpAction = "Move up",
-    moveDownAction = "Move down",
-    moveLeftAction = "Move left",
-    moveRightAction = "Move right",
-    choosePdf = "Choose PDF",
-    changePdf = "Change PDF",
-    processingStatus = "Working offline…",
-    savedCopyNote = "Always saves as a new copy. Original files are never modified.",
-    genericError = "Operation failed. Please check the selected file and try again.",
-    badgePdf = "PDF",
-    mergeAddPdfs = "Add PDFs",
-    mergeEmptyTitle = "No PDFs selected yet",
-    mergeEmptyBody = "Add two or more PDF documents, arrange their order, and save a freshly merged copy.",
-    mergeButton = "Merge & Save Copy",
-    mergeNeedTwoHint = "Add at least 2 PDFs to merge.",
-    mergingStatus = "Merging PDFs offline…",
-    mergeSuccessTitle = "Merged PDF Saved",
-    inspectingFileStatus = "Reading PDF metadata…",
-    organizerEmptyTitle = "Select a PDF to organize",
-    organizerEmptyBody = "Inspect every page in a 3-column visual grid. Reorder, rotate, delete, extract, or split by range.",
-    splitCardTitle = "Fast Split by Page Range",
-    splitRangeLabel = "Page range (e.g. 1-10, 15)",
-    splitRangePlaceholder = "1-3, 5",
-    splitRangeButton = "Split Range",
-    splitSuccessTitle = "Split PDF Saved",
-    rotate90Action = "Rotate 90°",
-    deleteAction = "Delete",
-    extractSelectedAction = "Extract",
-    selectAllAction = "Select All",
-    clearSelectionAction = "Clear",
-    saveOrganizedCopy = "Save Organized Copy",
-    organizerSuccessTitle = "Organized Copy Saved",
-    extractSuccessTitle = "Extracted Pages Saved",
-    keepOnePageWarning = "At least one page must remain in the document.",
-    savingCopyStatus = "Saving new PDF copy…",
-    loadingPagesStatus = "Loading document pages…",
-    directionToPdf = "To PDF",
-    directionFromPdf = "From PDF",
-    imagesAddButton = "Add Images",
-    imagesEmptyTitle = "No images selected",
-    imagesEmptyBody = "Select one or more PNG or JPG images, arrange their order, and create a PDF offline.",
-    imagesFitModeLabel = "Page Sizing",
-    fitModeA4 = "Fit to A4",
-    fitModeOriginal = "Original Size",
-    convertSavePdfButton = "Create & Save PDF",
-    pdfToImagesFormatLabel = "Image Format",
-    pdfToImagesRangeLabel = "Page range (optional)",
-    pdfToImagesAllPagesPlaceholder = "All pages (or e.g. 1-5)",
-    pdfToImagesExportButton = "Choose Folder & Export",
-    pickSourceFileLabel = "Source Document",
-    selectedFileLabel = "Selected File",
-    noFileSelected = "No file selected yet",
-    convertToPdfAction = "Convert & Save PDF",
-    convertFromPdfAction = "Convert & Save File",
-    convertingStatus = "Converting offline…",
-    conversionSuccessTitle = "Conversion Complete",
-    pickDocxButton = "Choose Word (.docx)",
-    pickMarkdownButton = "Choose Markdown (.md)",
-    pickTextButton = "Choose Text (.txt)",
-    exportDocxButton = "Export as Word (.docx)",
-    exportMarkdownButton = "Export as Markdown (.md)",
-    exportTextButton = "Export as Text (.txt)",
-    invalidRangeError = "Enter valid page numbers within the document range."
-)
-
-private val SpanishToolsStrings = ToolsStrings(
-    isSpanish = true,
-    hubTitle = "Herramientas",
-    hubSubtitle = "100% sin conexión • Los originales nunca se modifican",
-    sectionPdfStudio = "Estudio PDF",
-    sectionOfflineConversions = "Conversiones sin conexión (Hacia y desde PDF)",
-    toolMergeTitle = "Unir PDFs",
-    toolMergeDesc = "Combina 2 o más PDFs en el orden que elijas en una copia nueva.",
-    toolOrganizerTitle = "Organizar y dividir PDF",
-    toolOrganizerDesc = "Cuadrícula visual para reordenar, rotar, eliminar, extraer o dividir por rango.",
-    toolImagesTitle = "Imágenes (.png, .jpg) ↔ PDF",
-    toolImagesDesc = "Une fotos en un PDF o exporta páginas PDF como imágenes PNG/JPG.",
-    toolDocxTitle = "Word (.docx) ↔ PDF",
-    toolDocxDesc = "Convierte documentos Word a PDF o exporta texto de PDF a .docx.",
-    toolDocxNote = "Diseño sin conexión de mejor esfuerzo para texto, encabezados, listas, tablas e imágenes",
-    toolMarkdownTitle = "Markdown (.md) ↔ PDF",
-    toolMarkdownDesc = "Convierte Markdown a páginas PDF A4 limpias o extrae texto PDF a Markdown.",
-    toolTextTitle = "Texto plano (.txt) ↔ PDF",
-    toolTextDesc = "Pagina texto plano en un PDF legible o extrae texto de cualquier PDF.",
-    backContentDesc = "Volver a Herramientas",
-    openInReader = "Abrir en el lector",
-    doneAction = "Listo",
-    clearAction = "Limpiar",
-    removeAction = "Quitar",
-    moveUpAction = "Subir",
-    moveDownAction = "Bajar",
-    moveLeftAction = "Mover izquierda",
-    moveRightAction = "Mover derecha",
-    choosePdf = "Elegir PDF",
-    changePdf = "Cambiar PDF",
-    processingStatus = "Procesando sin conexión…",
-    savedCopyNote = "Siempre guarda una copia nueva. Los archivos originales nunca se alteran.",
-    genericError = "No se pudo completar la operación. Verifica el archivo e inténtalo de nuevo.",
-    badgePdf = "PDF",
-    mergeAddPdfs = "Agregar PDFs",
-    mergeEmptyTitle = "Aún no hay PDFs seleccionados",
-    mergeEmptyBody = "Agrega dos o más documentos PDF, ordena la lista y guarda una copia combinada.",
-    mergeButton = "Unir y guardar copia",
-    mergeNeedTwoHint = "Agrega al menos 2 PDFs para unir.",
-    mergingStatus = "Uniendo PDFs sin conexión…",
-    mergeSuccessTitle = "PDF combinado guardado",
-    inspectingFileStatus = "Leyendo metadatos del PDF…",
-    organizerEmptyTitle = "Selecciona un PDF para organizar",
-    organizerEmptyBody = "Visualiza cada página en una cuadrícula de 3 columnas. Reordena, rota, elimina, extrae o divide por rango.",
-    splitCardTitle = "División rápida por rango",
-    splitRangeLabel = "Rango de páginas (ej. 1-10, 15)",
-    splitRangePlaceholder = "1-3, 5",
-    splitRangeButton = "Dividir rango",
-    splitSuccessTitle = "PDF dividido guardado",
-    rotate90Action = "Rotar 90°",
-    deleteAction = "Eliminar",
-    extractSelectedAction = "Extraer",
-    selectAllAction = "Todo",
-    clearSelectionAction = "Limpiar",
-    saveOrganizedCopy = "Guardar copia organizada",
-    organizerSuccessTitle = "Copia organizada guardada",
-    extractSuccessTitle = "Páginas extraídas guardadas",
-    keepOnePageWarning = "Debe permanecer al menos una página en el documento.",
-    savingCopyStatus = "Guardando nueva copia PDF…",
-    loadingPagesStatus = "Cargando páginas del documento…",
-    directionToPdf = "Hacia PDF",
-    directionFromPdf = "Desde PDF",
-    imagesAddButton = "Agregar imágenes",
-    imagesEmptyTitle = "Sin imágenes seleccionadas",
-    imagesEmptyBody = "Selecciona una o más imágenes PNG o JPG, ordénalas y crea un PDF sin conexión.",
-    imagesFitModeLabel = "Tamaño de página",
-    fitModeA4 = "Ajustar a A4",
-    fitModeOriginal = "Tamaño original",
-    convertSavePdfButton = "Crear y guardar PDF",
-    pdfToImagesFormatLabel = "Formato de imagen",
-    pdfToImagesRangeLabel = "Rango de páginas (opcional)",
-    pdfToImagesAllPagesPlaceholder = "Todas las páginas (o ej. 1-5)",
-    pdfToImagesExportButton = "Elegir carpeta y exportar",
-    pickSourceFileLabel = "Documento de origen",
-    selectedFileLabel = "Archivo seleccionado",
-    noFileSelected = "Ningún archivo seleccionado",
-    convertToPdfAction = "Convertir y guardar PDF",
-    convertFromPdfAction = "Convertir y guardar archivo",
-    convertingStatus = "Convirtiendo sin conexión…",
-    conversionSuccessTitle = "Conversión completada",
-    pickDocxButton = "Elegir Word (.docx)",
-    pickMarkdownButton = "Elegir Markdown (.md)",
-    pickTextButton = "Elegir texto (.txt)",
-    exportDocxButton = "Exportar como Word (.docx)",
-    exportMarkdownButton = "Exportar como Markdown (.md)",
-    exportTextButton = "Exportar como texto (.txt)",
-    invalidRangeError = "Ingresa números de página válidos dentro del documento."
-)
 
 @Composable
 fun rememberToolsStrings(): ToolsStrings {
     val configuration = LocalConfiguration.current
-    val configLocale = ConfigurationCompat.getLocales(configuration).get(0)
-    val defaultLocale = Locale.getDefault()
+    val res = LocalContext.current.resources
 
-    return remember(configuration, configLocale, defaultLocale) {
-        val appLocales = AppCompatDelegate.getApplicationLocales()
-        val resolvedLang = when {
-            !appLocales.isEmpty -> appLocales.get(0)?.language
-            configLocale != null -> configLocale.language
-            else -> defaultLocale.language
-        }
-        val isEs = resolvedLang?.lowercase(Locale.ROOT)?.startsWith("es") == true
-        if (isEs) SpanishToolsStrings else EnglishToolsStrings
+    return remember(configuration, res) {
+        ToolsStrings(
+            resources = res,
+            hubTitle = res.getString(R.string.tools_hub_title),
+            hubSubtitle = res.getString(R.string.tools_hub_subtitle),
+            sectionPdfStudio = res.getString(R.string.tools_section_pdf_studio),
+            sectionOfflineConversions = res.getString(R.string.tools_section_offline_conversions),
+            toolMergeTitle = res.getString(R.string.tools_merge_title),
+            toolMergeDesc = res.getString(R.string.tools_merge_desc),
+            toolOrganizerTitle = res.getString(R.string.tools_organizer_title),
+            toolOrganizerDesc = res.getString(R.string.tools_organizer_desc),
+            toolImagesTitle = res.getString(R.string.tools_images_title),
+            toolImagesDesc = res.getString(R.string.tools_images_desc),
+            toolDocxTitle = res.getString(R.string.tools_docx_title),
+            toolDocxDesc = res.getString(R.string.tools_docx_desc),
+            toolDocxNote = res.getString(R.string.tools_docx_note),
+            toolMarkdownTitle = res.getString(R.string.tools_markdown_title),
+            toolMarkdownDesc = res.getString(R.string.tools_markdown_desc),
+            toolTextTitle = res.getString(R.string.tools_text_title),
+            toolTextDesc = res.getString(R.string.tools_text_desc),
+            backContentDesc = res.getString(R.string.tools_back_content_desc),
+            openInReader = res.getString(R.string.tools_open_in_reader),
+            doneAction = res.getString(R.string.tools_done_action),
+            clearAction = res.getString(R.string.tools_clear_action),
+            removeAction = res.getString(R.string.tools_remove_action),
+            moveUpAction = res.getString(R.string.tools_move_up_action),
+            moveDownAction = res.getString(R.string.tools_move_down_action),
+            moveLeftAction = res.getString(R.string.tools_move_left_action),
+            moveRightAction = res.getString(R.string.tools_move_right_action),
+            choosePdf = res.getString(R.string.tools_choose_pdf),
+            changePdf = res.getString(R.string.tools_change_pdf),
+            processingStatus = res.getString(R.string.tools_processing_status),
+            savedCopyNote = res.getString(R.string.tools_saved_copy_note),
+            genericError = res.getString(R.string.tools_generic_error),
+            badgePdf = res.getString(R.string.tools_badge_pdf),
+            mergeAddPdfs = res.getString(R.string.tools_merge_add_pdfs),
+            mergeEmptyTitle = res.getString(R.string.tools_merge_empty_title),
+            mergeEmptyBody = res.getString(R.string.tools_merge_empty_body),
+            mergeButton = res.getString(R.string.tools_merge_button),
+            mergeNeedTwoHint = res.getString(R.string.tools_merge_need_two_hint),
+            mergingStatus = res.getString(R.string.tools_merging_status),
+            mergeSuccessTitle = res.getString(R.string.tools_merge_success_title),
+            inspectingFileStatus = res.getString(R.string.tools_inspecting_file_status),
+            organizerEmptyTitle = res.getString(R.string.tools_organizer_empty_title),
+            organizerEmptyBody = res.getString(R.string.tools_organizer_empty_body),
+            splitCardTitle = res.getString(R.string.tools_split_card_title),
+            splitRangeLabel = res.getString(R.string.tools_split_range_label),
+            splitRangePlaceholder = res.getString(R.string.tools_split_range_placeholder),
+            splitRangeButton = res.getString(R.string.tools_split_range_button),
+            splitSuccessTitle = res.getString(R.string.tools_split_success_title),
+            rotate90Action = res.getString(R.string.tools_rotate_90_action),
+            deleteAction = res.getString(R.string.tools_delete_action),
+            extractSelectedAction = res.getString(R.string.tools_extract_selected_action),
+            selectAllAction = res.getString(R.string.tools_select_all_action),
+            clearSelectionAction = res.getString(R.string.tools_clear_selection_action),
+            saveOrganizedCopy = res.getString(R.string.tools_save_organized_copy),
+            organizerSuccessTitle = res.getString(R.string.tools_organizer_success_title),
+            extractSuccessTitle = res.getString(R.string.tools_extract_success_title),
+            keepOnePageWarning = res.getString(R.string.tools_keep_one_page_warning),
+            savingCopyStatus = res.getString(R.string.tools_saving_copy_status),
+            loadingPagesStatus = res.getString(R.string.tools_loading_pages_status),
+            directionToPdf = res.getString(R.string.tools_direction_to_pdf),
+            directionFromPdf = res.getString(R.string.tools_direction_from_pdf),
+            imagesAddButton = res.getString(R.string.tools_images_add_button),
+            imagesEmptyTitle = res.getString(R.string.tools_images_empty_title),
+            imagesEmptyBody = res.getString(R.string.tools_images_empty_body),
+            imagesFitModeLabel = res.getString(R.string.tools_images_fit_mode_label),
+            fitModeA4 = res.getString(R.string.tools_fit_mode_a4),
+            fitModeOriginal = res.getString(R.string.tools_fit_mode_original),
+            convertSavePdfButton = res.getString(R.string.tools_convert_save_pdf_button),
+            pdfToImagesFormatLabel = res.getString(R.string.tools_pdf_to_images_format_label),
+            pdfToImagesRangeLabel = res.getString(R.string.tools_pdf_to_images_range_label),
+            pdfToImagesAllPagesPlaceholder = res.getString(R.string.tools_pdf_to_images_all_pages_placeholder),
+            pdfToImagesExportButton = res.getString(R.string.tools_pdf_to_images_export_button),
+            pickSourceFileLabel = res.getString(R.string.tools_pick_source_file_label),
+            selectedFileLabel = res.getString(R.string.tools_selected_file_label),
+            noFileSelected = res.getString(R.string.tools_no_file_selected),
+            convertToPdfAction = res.getString(R.string.tools_convert_to_pdf_action),
+            convertFromPdfAction = res.getString(R.string.tools_convert_from_pdf_action),
+            convertingStatus = res.getString(R.string.tools_converting_status),
+            conversionSuccessTitle = res.getString(R.string.tools_conversion_success_title),
+            pickDocxButton = res.getString(R.string.tools_pick_docx_button),
+            pickMarkdownButton = res.getString(R.string.tools_pick_markdown_button),
+            pickTextButton = res.getString(R.string.tools_pick_text_button),
+            exportDocxButton = res.getString(R.string.tools_export_docx_button),
+            exportMarkdownButton = res.getString(R.string.tools_export_markdown_button),
+            exportTextButton = res.getString(R.string.tools_export_text_button),
+            invalidRangeError = res.getString(R.string.tools_invalid_range_error)
+        )
     }
 }

@@ -72,13 +72,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.simpleopen.reader.model.AnnotationColor
-import com.simpleopen.reader.model.DocumentComment
-import com.simpleopen.reader.model.DocumentFlag
-import com.simpleopen.reader.model.DocumentHighlight
-import com.simpleopen.reader.model.DocumentType
-import com.simpleopen.reader.model.HighlightKind
-import com.simpleopen.reader.model.SearchMatch
+import com.simpleopen.reader.domain.model.AnnotationColor
+import com.simpleopen.reader.domain.model.DocumentComment
+import com.simpleopen.reader.domain.model.DocumentFlag
+import com.simpleopen.reader.domain.model.DocumentHighlight
+import com.simpleopen.reader.domain.model.DocumentType
+import com.simpleopen.reader.domain.model.HighlightKind
+import com.simpleopen.reader.domain.model.SearchMatch
 
 @Composable
 fun PasswordPdfDialog(

@@ -69,7 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.simpleopen.reader.engine.PageRangeParser
 import com.simpleopen.reader.engine.PdfOrganizerEngine
-import com.simpleopen.reader.model.OrganizerPageItem
+import com.simpleopen.reader.domain.model.OrganizerPageItem
 import kotlinx.coroutines.launch
 
 private enum class OrganizerSaveKind {

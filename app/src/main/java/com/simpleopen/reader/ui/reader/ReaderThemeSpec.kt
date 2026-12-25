@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import com.simpleopen.reader.model.ReadingTheme
+import com.simpleopen.reader.domain.model.ReadingTheme
 
 /**
  * Editorial reading palette and GPU-accelerated PDF ColorFilter for Simple Reader's 3 reading themes:

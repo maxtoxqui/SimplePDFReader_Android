@@ -1,97 +1,407 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Application -->
+    <!-- App & Suite -->
     <string name="app_name">Simple Reader</string>
-    <string name="library_subtitle">Personal Library</string>
-    <string name="offline_badge">100% Offline • Optimized for Realme C53</string>
+    <string name="suite_name">Simple Open</string>
+    <string name="license_gplv3">GPLv3</string>
 
-    <!-- Home Screen & Library -->
-    <string name="open_document">Open Document</string>
-    <string name="search_library_placeholder">Filter library by title…</string>
-    <string name="filter_all">All</string>
-    <string name="filter_pdf">PDF</string>
-    <string name="filter_markdown">Markdown</string>
-    <string name="section_pinned">Pinned</string>
-    <string name="section_recent">Recent Documents</string>
-    <string name="view_list">List view</string>
-    <string name="view_grid">Grid view</string>
-    <string name="empty_library_title">Your quiet reading room</string>
-    <string name="empty_library_body">Open any PDF or Markdown document from your device. Everything stays private and completely offline.</string>
-    <string name="action_pin">Pin to top</string>
-    <string name="action_unpin">Unpin</string>
-    <string name="action_remove_recent">Remove from recents</string>
-    <string name="page_progress_format">Page %1$d of %2$d • %3$d%%</string>
-    <string name="markdown_progress_format">Markdown • %1$d%%</string>
-    <string name="unsupported_file_message">Please select a PDF (.pdf) or Markdown (.md) document.</string>
+    <!-- Navigation -->
+    <string name="nav_library">Library</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_settings">Settings</string>
 
-    <!-- Settings & Language -->
-    <string name="settings_title">Reading Preferences</string>
-    <string name="language_section_title">Interface Language</string>
-    <string name="language_system">System Default</string>
-    <string name="language_english">English</string>
-    <string name="language_spanish">Español</string>
-    <string name="default_theme_section_title">Default Reading Theme</string>
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_amoled">AMOLED Black</string>
+    <string name="settings_dynamic_color">Dynamic color</string>
+    <string name="settings_dynamic_color_desc">Use Material You colors from your wallpaper (Android 12+)</string>
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_spanish">Español</string>
+    <string name="settings_section_reading">Reading</string>
+    <string name="settings_default_reading_theme">Default reading theme</string>
+    <string name="settings_reading_theme_normal">Normal</string>
+    <string name="settings_reading_theme_normal_desc">Crisp paper &amp; dark ink</string>
+    <string name="settings_reading_theme_dark">Natural Dark</string>
+    <string name="settings_reading_theme_dark_desc">Dark canvas, natural colors preserved</string>
+    <string name="settings_reading_theme_sepia">Sepia</string>
+    <string name="settings_reading_theme_sepia_desc">Warm vellum eye comfort</string>
+    <string name="settings_section_backup">Backup &amp; restore</string>
+    <string name="settings_backup_description">Save or restore your library, reading progress, highlights, flags, and comments in a local offline file.</string>
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_restore">Restore backup</string>
+    <string name="settings_backup_exporting">Exporting…</string>
+    <string name="settings_backup_restoring">Restoring…</string>
+    <string name="settings_backup_saved">Backup saved (%1$s)</string>
+    <string name="settings_backup_restored">Backup restored (%1$s)</string>
+    <string name="settings_backup_counts">%1$s, %2$s, %3$s</string>
+    <string name="settings_backup_export_failed">Unable to save the backup file. Please try again.</string>
+    <string name="settings_backup_restore_failed">Unable to restore backup. Please choose a valid backup file.</string>
+    <plurals name="settings_backup_docs">
+        <item quantity="one">%d doc</item>
+        <item quantity="other">%d docs</item>
+    </plurals>
+    <plurals name="settings_backup_highlights">
+        <item quantity="one">%d highlight</item>
+        <item quantity="other">%d highlights</item>
+    </plurals>
+    <plurals name="settings_backup_notes">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+    </plurals>
 
-    <!-- Reading Themes -->
-    <string name="theme_normal">Normal</string>
-    <string name="theme_normal_desc">Crisp paper &amp; dark ink</string>
-    <string name="theme_dark">Natural Dark</string>
-    <string name="theme_dark_desc">Dark page, true colors preserved</string>
-    <string name="theme_sepia">Sepia</string>
-    <string name="theme_sepia_desc">Warm vellum eye comfort</string>
+    <!-- Settings: About -->
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_version">Simple Reader v%1$s · Simple Open · GPLv3</string>
+    <string name="settings_about_license">License: GNU General Public License v3.0</string>
+    <string name="settings_about_foss_note">100% Free &amp; Open Source software. Zero trackers, zero ads, zero proprietary services.</string>
+    <string name="settings_about_source">Source code</string>
 
-    <!-- Reader Navigation & Controls -->
-    <string name="navigate_back">Back</string>
-    <string name="page_indicator_format">%1$d / %2$d</string>
-    <string name="scroll_vertical">Continuous vertical scroll</string>
-    <string name="scroll_horizontal">Horizontal page flip</string>
+    <!-- Home: Library -->
+    <string name="home_library_subtitle">Personal Library</string>
+    <string name="home_open_document">Open Document</string>
+    <string name="home_opening_document">Opening…</string>
+    <string name="home_search_placeholder">Filter library by title…</string>
+    <string name="home_clear_search">Clear search</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_filter_pdf">PDF</string>
+    <string name="home_filter_markdown">Markdown</string>
+    <string name="home_badge_pdf">PDF</string>
+    <string name="home_badge_md">MD</string>
+    <string name="home_section_pinned">Pinned</string>
+    <string name="home_section_recent">Recent Documents</string>
+    <string name="home_view_list">List view</string>
+    <string name="home_view_grid">Grid view</string>
+    <plurals name="home_document_count">
+        <item quantity="one">%d document</item>
+        <item quantity="other">%d documents</item>
+    </plurals>
 
-    <!-- Zoom & Horizontal Lock -->
-    <string name="zoom_controls">Zoom &amp; Fit</string>
-    <string name="zoom_in">Zoom in</string>
-    <string name="zoom_out">Zoom out</string>
-    <string name="fit_width">Fit Width</string>
-    <string name="fit_page">Fit Page</string>
-    <string name="zoom_custom">Custom Zoom</string>
-    <string name="horizontal_lock">Lock Horizontal Scroll</string>
-    <string name="horizontal_lock_desc">Prevents sideways drift while scrolling zoomed pages</string>
+    <!-- Home: Empty states -->
+    <string name="home_empty_title">Your quiet reading room</string>
+    <string name="home_empty_body">Open any PDF or Markdown document from your device. Everything stays private and completely offline.</string>
+    <string name="home_empty_supported_note">PDF (.pdf)  •  Markdown (.md)</string>
+    <string name="home_no_matches_title">No matching documents</string>
+    <string name="home_no_matches_body">Try adjusting your title search or format filter.</string>
+    <string name="home_clear_filters">Clear filters</string>
 
-    <!-- Text Size & Reflow -->
-    <string name="text_size">Text Size</string>
-    <string name="text_smaller">A-</string>
-    <string name="text_larger">A+</string>
-    <string name="reflow_mode">Reflow Text Mode</string>
-    <string name="original_layout">Original PDF Layout</string>
-    <string name="reflow_empty_scanned_notice">This page appears to be a scanned image without selectable text. Switch back to Original PDF Layout to view it.</string>
+    <!-- Home: Document actions -->
+    <string name="home_action_open">Open</string>
+    <string name="home_action_pin">Pin to top</string>
+    <string name="home_action_unpin">Unpin</string>
+    <string name="home_action_remove_recent">Remove from Recents</string>
+    <string name="home_more_options">Document options</string>
 
-    <!-- Search & Go To Page -->
-    <string name="search_in_document">Find in document…</string>
-    <string name="search_no_matches">No matches</string>
-    <string name="search_match_counter">%1$d / %2$d</string>
-    <string name="search_previous">Previous match</string>
-    <string name="search_next">Next match</string>
-    <string name="go_to_page_title">Go to Page</string>
-    <string name="go_to_page_hint">Page number (1–%1$d)</string>
-    <string name="go_action">Go</string>
+    <!-- Home: Messages -->
+    <string name="home_unsupported_file">Please select a PDF (.pdf) or Markdown (.md) document.</string>
+    <string name="home_error_opening_file">Unable to open the selected document.</string>
 
-    <!-- Password Protected PDF -->
-    <string name="password_required_title">Protected PDF</string>
-    <string name="password_required_body">Enter the password to unlock this document.</string>
-    <string name="password_field_label">Password</string>
-    <string name="password_incorrect">Incorrect password. Please try again.</string>
-    <string name="password_show">Show password</string>
-    <string name="password_hide">Hide password</string>
-    <string name="unlock_action">Unlock</string>
+    <!-- Home: Document metadata -->
+    <string name="home_progress_markdown">Markdown • %1$d%%</string>
+    <string name="home_progress_page_of">Page %1$d of %2$d • %3$d%%</string>
+    <string name="home_progress_page">Page %1$d • %2$d%%</string>
+    <string name="home_file_size_unknown">—</string>
+    <string name="home_file_size_bytes">%1$d B</string>
+    <string name="home_file_size_kb_whole">%1$.0f KB</string>
+    <string name="home_file_size_kb_decimal">%1$.1f KB</string>
+    <string name="home_file_size_mb_whole">%1$.0f MB</string>
+    <string name="home_file_size_mb_decimal">%1$.1f MB</string>
+    <string name="home_file_size_gb">%1$.2f GB</string>
+    <string name="home_time_just_now">Just now</string>
+    <string name="home_time_minutes_ago">%1$dm ago</string>
+    <string name="home_time_hours_ago">%1$dh ago</string>
+    <string name="home_time_yesterday">Yesterday</string>
+    <string name="home_time_days_ago">%1$dd ago</string>
 
-    <!-- Markdown Quick Edit -->
-    <string name="edit_markdown">Edit Markdown</string>
-    <string name="save_changes">Save</string>
-    <string name="discard_changes">Cancel</string>
-    <string name="markdown_saved">Changes saved</string>
-    <string name="markdown_save_failed">Could not save changes to this file location</string>
+    <!-- Reader: Top bar & actions -->
+    <string name="reader_navigate_back">Back to library</string>
+    <string name="reader_search_document">Find word in document</string>
+    <string name="reader_typography_and_reflow">Text size &amp; Reflow</string>
+    <string name="reader_zoom_and_fit">Zoom, Fit &amp; Drift Lock</string>
+    <string name="reader_display_options">Reading theme &amp; scroll mode</string>
+    <string name="reader_edit_markdown">Edit Markdown</string>
+    <string name="reader_pdf_badge">PDF</string>
+    <string name="reader_markdown_badge">MD</string>
+    <string name="reader_reflow_badge">REFLOW</string>
+    <string name="reader_pdf_page_content_desc">PDF Page %1$d</string>
 
-    <!-- Common -->
-    <string name="cancel">Cancel</string>
-    <string name="close">Close</string>
-    <string name="error_opening_document">Unable to open document</string>
+    <!-- Reader: Themes & scroll modes -->
+    <string name="reader_theme_section_title">Reading Theme</string>
+    <string name="reader_theme_normal">Normal</string>
+    <string name="reader_theme_natural_dark">Natural Dark</string>
+    <string name="reader_theme_dark_short">Dark</string>
+    <string name="reader_theme_natural_dark_hint">Dark page with crisp white text while keeping original image &amp; highlight colors</string>
+    <string name="reader_theme_sepia">Sepia</string>
+    <string name="reader_scroll_mode_section_title">Page Flow</string>
+    <string name="reader_scroll_vertical">Continuous Scroll</string>
+    <string name="reader_scroll_horizontal">Book Pager</string>
+
+    <!-- Reader: Zoom, fit & horizontal lock -->
+    <string name="reader_zoom_section_title">Zoom &amp; Page Fit</string>
+    <string name="reader_fit_width">Fit Width</string>
+    <string name="reader_fit_page">Fit Page</string>
+    <string name="reader_custom_zoom_label">Exact Zoom (50% – 400%)</string>
+    <string name="reader_zoom_out">Zoom out 15%</string>
+    <string name="reader_zoom_in">Zoom in 15%</string>
+    <string name="reader_reset_zoom">100%</string>
+    <string name="reader_apply_percent">Apply</string>
+    <string name="reader_custom_percent_placeholder">%</string>
+    <string name="reader_horizontal_lock_title">Horizontal Drift Lock</string>
+    <string name="reader_horizontal_lock_subtitle">Locks horizontal position when zoomed in so vertical scrolling never drifts sideways</string>
+    <string name="reader_horizontal_lock_active_pill">X-Axis Locked</string>
+    <string name="reader_nudge_left">Shift view left</string>
+    <string name="reader_center_horizontally">Center</string>
+    <string name="reader_nudge_right">Shift view right</string>
+    <string name="reader_stretch_zoom_title">Stretch Zoom (Fit Screen Width)</string>
+    <string name="reader_stretch_zoom_subtitle">Alternative mode: stretches page height while keeping width inside the screen</string>
+
+    <!-- Reader: Typography & reflow -->
+    <string name="reader_text_size_title">Text Size</string>
+    <string name="reader_decrease_text_size">Smaller text (A−)</string>
+    <string name="reader_increase_text_size">Larger text (A+)</string>
+    <string name="reader_reset_text_size">100%</string>
+    <string name="reader_pdf_reflow_mode_title">PDF Reflow Reader Mode</string>
+    <string name="reader_pdf_reflow_mode_subtitle">Word-wraps PDF text cleanly at any font size without horizontal scrolling</string>
+    <string name="reader_original_pdf_layout">Original PDF Layout</string>
+    <string name="reader_switch_to_reflow_hint">Tip: Tap A+ or enable Reflow Mode to enlarge text with word wrapping</string>
+    <string name="reader_scanned_page_title">No Extractable Text on This Page</string>
+    <string name="reader_scanned_page_notice">This page appears to be a scanned image without selectable text — switch back to Original Layout to view it.</string>
+    <string name="reader_extracting_text">Preparing reflow text…</string>
+
+    <!-- Reader: Page navigation & Go to Page -->
+    <string name="reader_go_to_page_title">Go to Page</string>
+    <string name="reader_go_to_page_hint">Enter page number (1 – %1$d)</string>
+    <string name="reader_go_to_page_invalid">Please enter a page between 1 and %1$d</string>
+    <string name="reader_page_of_total">Page %1$d / %2$d</string>
+    <string name="reader_section_of_total">Block %1$d / %2$d</string>
+    <string name="reader_first_page">First</string>
+    <string name="reader_last_page">Last</string>
+    <string name="reader_previous_page">Previous page</string>
+    <string name="reader_next_page">Next page</string>
+    <string name="reader_go_action">Go</string>
+    <string name="reader_cancel_action">Cancel</string>
+    <string name="reader_close_action">Close</string>
+
+    <!-- Reader: Search -->
+    <string name="reader_search_placeholder">Find word or phrase…</string>
+    <string name="reader_searching_label">Searching…</string>
+    <string name="reader_no_matches_label">0 / 0</string>
+    <string name="reader_match_counter">%1$d / %2$d</string>
+    <string name="reader_previous_match">Previous match</string>
+    <string name="reader_next_match">Next match</string>
+    <string name="reader_all_matches_title">Search Matches (%1$d)</string>
+    <string name="reader_view_all_matches">List all matches</string>
+    <string name="reader_clear_search">Clear search</string>
+    <string name="reader_match_on_page">Page %1$d</string>
+    <string name="reader_match_in_section">Block %1$d</string>
+
+    <!-- Reader: Password dialog -->
+    <string name="reader_password_required_title">Password-Protected PDF</string>
+    <string name="reader_password_required_body">Enter the document password to unlock and read this PDF offline.</string>
+    <string name="reader_password_field_label">Password</string>
+    <string name="reader_password_incorrect_error">Incorrect password. Please verify and try again.</string>
+    <string name="reader_show_password">Show password</string>
+    <string name="reader_hide_password">Hide password</string>
+    <string name="reader_unlock_action">Unlock</string>
+
+    <!-- Reader: Markdown editor & viewer -->
+    <string name="reader_edit_markdown_title">Quick Edit Markdown</string>
+    <string name="reader_save_action">Save</string>
+    <string name="reader_saving_label">Saving…</string>
+    <string name="reader_markdown_saved_message">Markdown saved</string>
+    <string name="reader_markdown_save_error_message">Could not save changes to this file</string>
+    <string name="reader_empty_markdown_notice">This Markdown document is empty. Tap the pencil icon above to start writing.</string>
+    <string name="reader_discard_changes_title">Discard unsaved edits?</string>
+    <string name="reader_discard_changes_body">Your edits to this Markdown document have not been saved yet.</string>
+    <string name="reader_discard_action">Discard</string>
+    <string name="reader_keep_editing_action">Keep Editing</string>
+    <string name="reader_characters_and_lines">%1$d chars • %2$d lines</string>
+
+    <!-- Reader: Loading & error states -->
+    <string name="reader_opening_document">Opening document…</string>
+    <string name="reader_failed_to_open_title">Unable to Open Document</string>
+    <string name="reader_retry_action">Retry</string>
+
+    <!-- Reader: Annotations, drawer & export -->
+    <string name="reader_open_document_drawer">Contents &amp; annotations</string>
+    <string name="reader_highlight_tool">Highlight &amp; annotate</string>
+    <string name="reader_word_snap_mode">Word Snap</string>
+    <string name="reader_marker_pen_mode">Marker Pen</string>
+    <string name="reader_add_flag_action">Flag</string>
+    <string name="reader_add_comment_action">Comment</string>
+    <string name="reader_done_action">Done</string>
+    <string name="reader_scanned_pdf_highlight_hint">No selectable text on this page — switch to Marker Pen to draw highlights.</string>
+    <string name="reader_preparing_word_snap">Preparing text…</string>
+    <string name="reader_switch_to_marker_action">Use Marker</string>
+    <string name="reader_tap_passage_to_annotate_hint">Tap any paragraph to highlight, flag, or comment</string>
+    <string name="reader_drawer_title">Document Index</string>
+    <string name="reader_export_annotated_pdf">Export Annotated Copy</string>
+    <string name="reader_exporting_annotated_pdf">Exporting PDF…</string>
+    <string name="reader_tab_chapters">Chapters</string>
+    <string name="reader_tab_highlights">Highlights</string>
+    <string name="reader_tab_flags">Flags</string>
+    <string name="reader_tab_comments">Comments</string>
+    <string name="reader_filter_all">All</string>
+    <string name="reader_no_chapters_title">No chapters found</string>
+    <string name="reader_no_chapters_body">This document does not contain an embedded table of contents.</string>
+    <string name="reader_no_highlights_title">No highlights yet</string>
+    <string name="reader_no_highlights_body">Tap the highlighter icon in the top bar to mark passages in 5 colors.</string>
+    <string name="reader_no_flags_title">No flags yet</string>
+    <string name="reader_no_flags_body">Flag important pages or sections to jump back to them anytime.</string>
+    <string name="reader_no_comments_title">No comments yet</string>
+    <string name="reader_no_comments_body">Add standalone notes or attach comments directly to highlights.</string>
+    <string name="reader_freehand_highlight_label">Freehand highlight • Page %1$d</string>
+    <string name="reader_edit_highlight_title">Highlight</string>
+    <string name="reader_change_color_label">Color</string>
+    <string name="reader_add_note_action">Add comment</string>
+    <string name="reader_edit_note_action">Edit comment</string>
+    <string name="reader_delete_action">Delete</string>
+    <string name="reader_annotate_passage_title">Annotate Passage</string>
+    <string name="reader_highlight_whole_block">Entire passage</string>
+    <string name="reader_highlight_custom_phrase">Custom phrase</string>
+    <string name="reader_custom_phrase_placeholder">Type or trim phrase from this passage…</string>
+    <string name="reader_apply_highlight_action">Highlight</string>
+    <string name="reader_add_flag_title">Add Flag</string>
+    <string name="reader_edit_flag_title">Edit Flag</string>
+    <string name="reader_flag_label_placeholder">Flag label (e.g. Important)</string>
+    <string name="reader_flag_preset_important">Important</string>
+    <string name="reader_flag_preset_review">To Review</string>
+    <string name="reader_flag_preset_reference">Reference</string>
+    <string name="reader_flag_preset_question">Question</string>
+    <string name="reader_add_comment_title">Add Comment</string>
+    <string name="reader_edit_comment_title">Edit Comment</string>
+    <string name="reader_comment_placeholder">Write your note…</string>
+    <string name="reader_attached_to_highlight_label">Highlight note</string>
+    <string name="reader_annotated_pdf_exported_message">Annotated PDF copy saved</string>
+    <string name="reader_annotated_pdf_export_failed_message">Could not export annotated PDF</string>
+    <string name="reader_color_gold">Gold</string>
+    <string name="reader_color_sage">Sage</string>
+    <string name="reader_color_sky">Sky</string>
+    <string name="reader_color_rose">Rose</string>
+    <string name="reader_color_lavender">Lavender</string>
+
+    <!-- Tools: Hub -->
+    <string name="tools_hub_title">Document Tools</string>
+    <string name="tools_hub_subtitle">100% Offline • Originals stay untouched</string>
+    <string name="tools_section_pdf_studio">PDF Studio</string>
+    <string name="tools_section_offline_conversions">Offline Conversions (To &amp; From PDF)</string>
+    <string name="tools_merge_title">Merge PDFs</string>
+    <string name="tools_merge_desc">Combine 2 or more PDFs in custom order into a new copy.</string>
+    <string name="tools_organizer_title">Organize &amp; Split PDF</string>
+    <string name="tools_organizer_desc">Visual page grid to reorder, rotate, delete, extract, or split by page range.</string>
+    <string name="tools_images_title">Images (.png, .jpg) ↔ PDF</string>
+    <string name="tools_images_desc">Combine photos into a PDF or export PDF pages as PNG/JPG images.</string>
+    <string name="tools_docx_title">Word (.docx) ↔ PDF</string>
+    <string name="tools_docx_desc">Convert Word documents to PDF or export PDF text to .docx.</string>
+    <string name="tools_docx_note">Best-effort offline layout for text, headings, lists, tables &amp; images</string>
+    <string name="tools_markdown_title">Markdown (.md) ↔ PDF</string>
+    <string name="tools_markdown_desc">Render Markdown into clean A4 PDF pages or extract PDF text to Markdown.</string>
+    <string name="tools_text_title">Plain Text (.txt) ↔ PDF</string>
+    <string name="tools_text_desc">Paginate plain text into a readable PDF or extract text from any PDF.</string>
+
+    <!-- Tools: Common -->
+    <string name="tools_back_content_desc">Back to Document Tools</string>
+    <string name="tools_open_in_reader">Open in Reader</string>
+    <string name="tools_done_action">Done</string>
+    <string name="tools_ok_action">OK</string>
+    <string name="tools_clear_action">Clear</string>
+    <string name="tools_remove_action">Remove</string>
+    <string name="tools_move_up_action">Move up</string>
+    <string name="tools_move_down_action">Move down</string>
+    <string name="tools_move_left_action">Move left</string>
+    <string name="tools_move_right_action">Move right</string>
+    <string name="tools_choose_pdf">Choose PDF</string>
+    <string name="tools_change_pdf">Change PDF</string>
+    <string name="tools_processing_status">Working offline…</string>
+    <string name="tools_saved_copy_note">Always saves as a new copy. Original files are never modified.</string>
+    <string name="tools_generic_error">Operation failed. Please check the selected file and try again.</string>
+    <string name="tools_badge_pdf">PDF</string>
+
+    <!-- Tools: Merge -->
+    <string name="tools_merge_add_pdfs">Add PDFs</string>
+    <string name="tools_merge_empty_title">No PDFs selected yet</string>
+    <string name="tools_merge_empty_body">Add two or more PDF documents, arrange their order, and save a freshly merged copy.</string>
+    <string name="tools_merge_button">Merge &amp; Save Copy</string>
+    <string name="tools_merge_need_two_hint">Add at least 2 PDFs to merge.</string>
+    <string name="tools_merging_status">Merging PDFs offline…</string>
+    <string name="tools_merge_success_title">Merged PDF Saved</string>
+    <string name="tools_inspecting_file_status">Reading PDF metadata…</string>
+
+    <!-- Tools: Organizer & split -->
+    <string name="tools_organizer_empty_title">Select a PDF to organize</string>
+    <string name="tools_organizer_empty_body">Inspect every page in a 3-column visual grid. Reorder, rotate, delete, extract, or split by range.</string>
+    <string name="tools_split_card_title">Fast Split by Page Range</string>
+    <string name="tools_split_range_label">Page range (e.g. 1-10, 15)</string>
+    <string name="tools_split_range_placeholder">1-3, 5</string>
+    <string name="tools_split_range_button">Split Range</string>
+    <string name="tools_split_success_title">Split PDF Saved</string>
+    <string name="tools_rotate_90_action">Rotate 90°</string>
+    <string name="tools_delete_action">Delete</string>
+    <string name="tools_extract_selected_action">Extract</string>
+    <string name="tools_select_all_action">Select All</string>
+    <string name="tools_clear_selection_action">Clear</string>
+    <string name="tools_save_organized_copy">Save Organized Copy</string>
+    <string name="tools_organizer_success_title">Organized Copy Saved</string>
+    <string name="tools_extract_success_title">Extracted Pages Saved</string>
+    <string name="tools_keep_one_page_warning">At least one page must remain in the document.</string>
+    <string name="tools_saving_copy_status">Saving new PDF copy…</string>
+    <string name="tools_loading_pages_status">Loading document pages…</string>
+
+    <!-- Tools: Converter -->
+    <string name="tools_direction_to_pdf">To PDF</string>
+    <string name="tools_direction_from_pdf">From PDF</string>
+    <string name="tools_images_add_button">Add Images</string>
+    <string name="tools_images_empty_title">No images selected</string>
+    <string name="tools_images_empty_body">Select one or more PNG or JPG images, arrange their order, and create a PDF offline.</string>
+    <string name="tools_images_fit_mode_label">Page Sizing</string>
+    <string name="tools_fit_mode_a4">Fit to A4</string>
+    <string name="tools_fit_mode_original">Original Size</string>
+    <string name="tools_convert_save_pdf_button">Create &amp; Save PDF</string>
+    <string name="tools_pdf_to_images_format_label">Image Format</string>
+    <string name="tools_pdf_to_images_range_label">Page range (optional)</string>
+    <string name="tools_pdf_to_images_all_pages_placeholder">All pages (or e.g. 1-5)</string>
+    <string name="tools_pdf_to_images_export_button">Choose Folder &amp; Export</string>
+    <string name="tools_pick_source_file_label">Source Document</string>
+    <string name="tools_selected_file_label">Selected File</string>
+    <string name="tools_no_file_selected">No file selected yet</string>
+    <string name="tools_convert_to_pdf_action">Convert &amp; Save PDF</string>
+    <string name="tools_convert_from_pdf_action">Convert &amp; Save File</string>
+    <string name="tools_converting_status">Converting offline…</string>
+    <string name="tools_conversion_success_title">Conversion Complete</string>
+    <string name="tools_pick_docx_button">Choose Word (.docx)</string>
+    <string name="tools_pick_markdown_button">Choose Markdown (.md)</string>
+    <string name="tools_pick_text_button">Choose Text (.txt)</string>
+    <string name="tools_export_docx_button">Export as Word (.docx)</string>
+    <string name="tools_export_markdown_button">Export as Markdown (.md)</string>
+    <string name="tools_export_text_button">Export as Text (.txt)</string>
+    <string name="tools_invalid_range_error">Enter valid page numbers within the document range.</string>
+    <string name="tools_page_badge">Page %1$d</string>
+    <string name="tools_merged_summary">Saved merged copy with %1$s.</string>
+    <string name="tools_saved_pages_summary">New PDF copy saved with %1$s.</string>
+    <string name="tools_exported_images_summary">Exported %1$s (.%2$s) to the selected folder.</string>
+    <plurals name="tools_page_count">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <plurals name="tools_file_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <plurals name="tools_image_count">
+        <item quantity="one">%d image</item>
+        <item quantity="other">%d images</item>
+    </plurals>
+    <plurals name="tools_selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="tools_range_valid_summary">
+        <item quantity="one">%d page will be exported</item>
+        <item quantity="other">%d pages will be exported</item>
+    </plurals>
 </resources>

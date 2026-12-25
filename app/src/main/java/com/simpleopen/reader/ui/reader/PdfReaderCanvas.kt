@@ -95,17 +95,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.simpleopen.reader.model.AnnotationColor
-import com.simpleopen.reader.model.DocumentComment
-import com.simpleopen.reader.model.DocumentFlag
-import com.simpleopen.reader.model.DocumentHighlight
-import com.simpleopen.reader.model.FitMode
-import com.simpleopen.reader.model.HighlightKind
-import com.simpleopen.reader.model.NormalizedPoint
-import com.simpleopen.reader.model.NormalizedRect
-import com.simpleopen.reader.model.PdfWordBox
-import com.simpleopen.reader.model.ScrollMode
-import com.simpleopen.reader.model.SearchMatch
+import com.simpleopen.reader.domain.model.AnnotationColor
+import com.simpleopen.reader.domain.model.DocumentComment
+import com.simpleopen.reader.domain.model.DocumentFlag
+import com.simpleopen.reader.domain.model.DocumentHighlight
+import com.simpleopen.reader.domain.model.FitMode
+import com.simpleopen.reader.domain.model.HighlightKind
+import com.simpleopen.reader.domain.model.NormalizedPoint
+import com.simpleopen.reader.domain.model.NormalizedRect
+import com.simpleopen.reader.domain.model.PdfWordBox
+import com.simpleopen.reader.domain.model.ScrollMode
+import com.simpleopen.reader.domain.model.SearchMatch
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
@@ -1125,7 +1125,10 @@ private fun PdfRenderedPageItem(
             val imageBitmap = remember(activeBitmap) { activeBitmap.asImageBitmap() }
             Image(
                 bitmap = imageBitmap,
-                contentDescription = "PDF Page ${pageIndex + 1}",
+                contentDescription = androidx.compose.ui.res.stringResource(
+                    com.simpleopen.reader.R.string.reader_pdf_page_content_desc,
+                    pageIndex + 1
+                ),
                 contentScale = if (stretchToBounds) ContentScale.FillBounds else ContentScale.Fit,
                 colorFilter = palette.pdfColorFilter,
                 filterQuality = if (zoomScale > 1.05f) FilterQuality.High else FilterQuality.Medium,

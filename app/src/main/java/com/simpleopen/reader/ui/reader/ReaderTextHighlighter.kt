@@ -8,7 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import com.simpleopen.reader.model.DocumentHighlight
+import com.simpleopen.reader.domain.model.DocumentHighlight
 
 /**
  * Safe, offline inline Markdown, saved highlight, & case-insensitive search highlighter.

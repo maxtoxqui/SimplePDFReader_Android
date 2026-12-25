@@ -65,9 +65,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simpleopen.reader.engine.MarkdownEngine
-import com.simpleopen.reader.model.DocumentHighlight
-import com.simpleopen.reader.model.ScrollMode
-import com.simpleopen.reader.model.SearchMatch
+import com.simpleopen.reader.domain.model.DocumentHighlight
+import com.simpleopen.reader.domain.model.ScrollMode
+import com.simpleopen.reader.domain.model.SearchMatch
 import kotlin.math.abs
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.SharedFlow

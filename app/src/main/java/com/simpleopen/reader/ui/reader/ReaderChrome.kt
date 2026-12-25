@@ -88,11 +88,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.simpleopen.reader.model.AnnotationColor
-import com.simpleopen.reader.model.DocumentType
-import com.simpleopen.reader.model.FitMode
-import com.simpleopen.reader.model.ReadingTheme
-import com.simpleopen.reader.model.ScrollMode
+import com.simpleopen.reader.domain.model.AnnotationColor
+import com.simpleopen.reader.domain.model.DocumentType
+import com.simpleopen.reader.domain.model.FitMode
+import com.simpleopen.reader.domain.model.ReadingTheme
+import com.simpleopen.reader.domain.model.ScrollMode
 import kotlin.math.roundToInt
 
 @Composable

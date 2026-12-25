@@ -55,8 +55,8 @@ import androidx.compose.ui.unit.dp
 import com.simpleopen.reader.engine.OfflineConverterEngine
 import com.simpleopen.reader.engine.PageRangeParser
 import com.simpleopen.reader.engine.PdfOrganizerEngine
-import com.simpleopen.reader.model.ImageExportFormat
-import com.simpleopen.reader.model.ImageToPdfFitMode
+import com.simpleopen.reader.domain.model.ImageExportFormat
+import com.simpleopen.reader.domain.model.ImageToPdfFitMode
 import kotlinx.coroutines.launch
 import java.util.UUID
 

@@ -47,9 +47,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.simpleopen.reader.model.DocumentHighlight
-import com.simpleopen.reader.model.ScrollMode
-import com.simpleopen.reader.model.SearchMatch
+import com.simpleopen.reader.domain.model.DocumentHighlight
+import com.simpleopen.reader.domain.model.ScrollMode
+import com.simpleopen.reader.domain.model.SearchMatch
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.debounce
