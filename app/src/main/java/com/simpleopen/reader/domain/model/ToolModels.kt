@@ -1,4 +1,4 @@
-package com.simpleopen.reader.model
+package com.simpleopen.reader.domain.model
 
 import android.net.Uri
 import androidx.compose.runtime.Immutable

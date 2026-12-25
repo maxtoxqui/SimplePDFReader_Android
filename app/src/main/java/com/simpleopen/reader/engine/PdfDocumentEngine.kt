@@ -9,8 +9,8 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.LruCache
-import com.simpleopen.reader.model.PdfOpenResult
-import com.simpleopen.reader.model.SearchMatch
+import com.simpleopen.reader.domain.model.PdfOpenResult
+import com.simpleopen.reader.domain.model.SearchMatch
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException

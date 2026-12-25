@@ -1,16 +1,18 @@
 package com.simpleopen.reader.data
 
-import android.content.Context
-import com.simpleopen.reader.model.AnnotationColor
-import com.simpleopen.reader.model.DocumentComment
-import com.simpleopen.reader.model.DocumentFlag
-import com.simpleopen.reader.model.DocumentHighlight
+import com.simpleopen.reader.domain.model.AnnotationColor
+import com.simpleopen.reader.domain.model.DocumentComment
+import com.simpleopen.reader.domain.model.DocumentFlag
+import com.simpleopen.reader.domain.model.DocumentHighlight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class AnnotationRepository private constructor(
+@Singleton
+class AnnotationRepository @Inject constructor(
     private val dao: AnnotationDao
 ) {
 
@@ -92,19 +94,6 @@ class AnnotationRepository private constructor(
     suspend fun deleteComment(id: Long) {
         withContext(Dispatchers.IO) {
             dao.deleteComment(id)
-        }
-    }
-
-    companion object {
-        @Volatile
-        private var INSTANCE: AnnotationRepository? = null
-
-        fun getInstance(context: Context): AnnotationRepository {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: AnnotationRepository(
-                    dao = SimpleReaderDatabase.getInstance(context.applicationContext).annotationDao()
-                ).also { INSTANCE = it }
-            }
         }
     }
 }

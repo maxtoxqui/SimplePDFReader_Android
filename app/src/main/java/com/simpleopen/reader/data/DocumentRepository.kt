@@ -2,25 +2,28 @@ package com.simpleopen.reader.data
 
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.OpenableColumns
-import com.simpleopen.reader.model.DocumentType
-import com.simpleopen.reader.model.FitMode
-import com.simpleopen.reader.model.ReadingTheme
-import com.simpleopen.reader.model.RecentDocument
-import com.simpleopen.reader.model.ScrollMode
+import com.simpleopen.reader.domain.model.DocumentType
+import com.simpleopen.reader.domain.model.FitMode
+import com.simpleopen.reader.domain.model.ReadingTheme
+import com.simpleopen.reader.domain.model.RecentDocument
+import com.simpleopen.reader.domain.model.ScrollMode
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
-class DocumentRepository private constructor(
-    private val appContext: Context,
+@Singleton
+class DocumentRepository @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val dao: RecentDocumentDao,
-    private val prefs: SharedPreferences
+    private val settings: SettingsRepository
 ) {
 
     val recentDocuments: Flow<List<RecentDocument>> =
@@ -171,15 +174,7 @@ class DocumentRepository private constructor(
         }
     }
 
-    fun getDefaultReadingTheme(): ReadingTheme {
-        val saved = prefs.getString(KEY_DEFAULT_READING_THEME, ReadingTheme.NORMAL.name)
-            ?: ReadingTheme.NORMAL.name
-        return runCatching { ReadingTheme.valueOf(saved) }.getOrDefault(ReadingTheme.NORMAL)
-    }
-
-    fun setDefaultReadingTheme(theme: ReadingTheme) {
-        prefs.edit().putString(KEY_DEFAULT_READING_THEME, theme.name).apply()
-    }
+    fun getDefaultReadingTheme(): ReadingTheme = settings.defaultReadingThemeBlocking()
 
     private fun queryDisplayNameAndSize(uri: Uri): Pair<String, Long> {
         var name = ""
@@ -225,25 +220,6 @@ class DocumentRepository private constructor(
             DocumentType.MARKDOWN
         } else {
             DocumentType.PDF
-        }
-    }
-
-    companion object {
-        private const val PREFS_NAME = "simple_reader_prefs"
-        private const val KEY_DEFAULT_READING_THEME = "default_reading_theme"
-
-        @Volatile
-        private var INSTANCE: DocumentRepository? = null
-
-        fun getInstance(context: Context): DocumentRepository {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: run {
-                    val appCtx = context.applicationContext
-                    val db = SimpleReaderDatabase.getInstance(appCtx)
-                    val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                    DocumentRepository(appCtx, db.recentDocumentDao(), prefs).also { INSTANCE = it }
-                }
-            }
         }
     }
 }

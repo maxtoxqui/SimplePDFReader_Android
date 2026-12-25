@@ -14,7 +14,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
-import com.simpleopen.reader.model.DocumentType
+import com.simpleopen.reader.domain.model.DocumentType
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream

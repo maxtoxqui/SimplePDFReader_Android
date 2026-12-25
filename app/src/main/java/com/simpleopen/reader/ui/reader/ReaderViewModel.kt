@@ -5,29 +5,34 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.simpleopen.reader.data.AnnotationRepository
+import com.simpleopen.reader.ui.navigation.Routes
+import com.simpleopen.reader.ui.navigation.decodeUriRouteArg
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import com.simpleopen.reader.data.DocumentRepository
 import com.simpleopen.reader.engine.MarkdownChapterExtractor
 import com.simpleopen.reader.engine.MarkdownEngine
 import com.simpleopen.reader.engine.PdfAnnotationEngine
 import com.simpleopen.reader.engine.PdfDocumentEngine
-import com.simpleopen.reader.model.AnnotationColor
-import com.simpleopen.reader.model.DocumentChapter
-import com.simpleopen.reader.model.DocumentComment
-import com.simpleopen.reader.model.DocumentFlag
-import com.simpleopen.reader.model.DocumentHighlight
-import com.simpleopen.reader.model.DocumentType
-import com.simpleopen.reader.model.FitMode
-import com.simpleopen.reader.model.HighlightKind
-import com.simpleopen.reader.model.NormalizedPoint
-import com.simpleopen.reader.model.NormalizedRect
-import com.simpleopen.reader.model.PdfOpenResult
-import com.simpleopen.reader.model.PdfWordBox
-import com.simpleopen.reader.model.ReadingTheme
-import com.simpleopen.reader.model.SearchMatch
-import com.simpleopen.reader.model.ScrollMode
+import com.simpleopen.reader.domain.model.AnnotationColor
+import com.simpleopen.reader.domain.model.DocumentChapter
+import com.simpleopen.reader.domain.model.DocumentComment
+import com.simpleopen.reader.domain.model.DocumentFlag
+import com.simpleopen.reader.domain.model.DocumentHighlight
+import com.simpleopen.reader.domain.model.DocumentType
+import com.simpleopen.reader.domain.model.FitMode
+import com.simpleopen.reader.domain.model.HighlightKind
+import com.simpleopen.reader.domain.model.NormalizedPoint
+import com.simpleopen.reader.domain.model.NormalizedRect
+import com.simpleopen.reader.domain.model.PdfOpenResult
+import com.simpleopen.reader.domain.model.PdfWordBox
+import com.simpleopen.reader.domain.model.ReadingTheme
+import com.simpleopen.reader.domain.model.SearchMatch
+import com.simpleopen.reader.domain.model.ScrollMode
 import java.util.Collections
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -146,15 +151,20 @@ data class ReaderUiState(
         }
 }
 
-class ReaderViewModel(
-    private val appContext: Context,
-    private val uriString: String,
-    private val repository: DocumentRepository
+@HiltViewModel
+class ReaderViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
+    savedStateHandle: SavedStateHandle,
+    private val repository: DocumentRepository,
+    private val annotationRepository: AnnotationRepository
 ) : ViewModel() {
+
+    private val uriString: String = decodeUriRouteArg(
+        savedStateHandle.get<String>(Routes.READER_URI_ARG).orEmpty()
+    )
 
     private val pdfEngine = PdfDocumentEngine(appContext)
     private val pdfAnnotationEngine = PdfAnnotationEngine(appContext)
-    private val annotationRepository = AnnotationRepository.getInstance(appContext)
     private val extractedPageTextCache = Collections.synchronizedMap(HashMap<Int, String>())
     private val wordBoxesCache = android.util.LruCache<Int, List<PdfWordBox>>(24)
 
@@ -1254,20 +1264,5 @@ class ReaderViewModel(
 
     companion object {
         private val persistFlushScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-        fun factory(
-            appContext: Context,
-            uriString: String,
-            repository: DocumentRepository
-        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return ReaderViewModel(
-                    appContext = appContext.applicationContext,
-                    uriString = uriString,
-                    repository = repository
-                ) as T
-            }
-        }
     }
 }

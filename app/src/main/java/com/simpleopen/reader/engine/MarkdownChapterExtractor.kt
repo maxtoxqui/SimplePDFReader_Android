@@ -1,6 +1,6 @@
 package com.simpleopen.reader.engine
 
-import com.simpleopen.reader.model.DocumentChapter
+import com.simpleopen.reader.domain.model.DocumentChapter
 
 object MarkdownChapterExtractor {
 

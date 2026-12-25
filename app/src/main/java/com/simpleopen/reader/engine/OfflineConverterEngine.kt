@@ -21,9 +21,9 @@ import android.text.TextPaint
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.util.Xml
-import com.simpleopen.reader.model.ConversionResult
-import com.simpleopen.reader.model.ImageExportFormat
-import com.simpleopen.reader.model.ImageToPdfFitMode
+import com.simpleopen.reader.domain.model.ConversionResult
+import com.simpleopen.reader.domain.model.ImageExportFormat
+import com.simpleopen.reader.domain.model.ImageToPdfFitMode
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument

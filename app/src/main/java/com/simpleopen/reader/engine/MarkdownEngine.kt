@@ -2,7 +2,7 @@ package com.simpleopen.reader.engine
 
 import android.content.Context
 import android.net.Uri
-import com.simpleopen.reader.model.SearchMatch
+import com.simpleopen.reader.domain.model.SearchMatch
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException

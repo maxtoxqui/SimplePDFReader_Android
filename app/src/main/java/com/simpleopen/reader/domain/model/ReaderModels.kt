@@ -1,4 +1,4 @@
-package com.simpleopen.reader.model
+package com.simpleopen.reader.domain.model
 
 enum class DocumentType { PDF, MARKDOWN }
 enum class ReadingTheme { NORMAL, DARK, SEPIA }

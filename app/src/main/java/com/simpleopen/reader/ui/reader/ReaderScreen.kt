@@ -48,26 +48,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.simpleopen.reader.data.DocumentRepository
-import com.simpleopen.reader.model.DocumentType
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.simpleopen.reader.domain.model.DocumentType
 
 @Composable
 fun ReaderScreen(
     uriString: String,
-    repository: DocumentRepository,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val viewModel: ReaderViewModel = viewModel(
-        key = uriString,
-        factory = ReaderViewModel.factory(
-            appContext = context.applicationContext,
-            uriString = uriString,
-            repository = repository
-        )
-    )
+    val viewModel: ReaderViewModel = hiltViewModel()
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val strings = rememberReaderStrings()

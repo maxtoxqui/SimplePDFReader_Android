@@ -1,13 +1,13 @@
-package com.simpleopen.reader.model
+package com.simpleopen.reader.domain.model
 
 import androidx.compose.runtime.Immutable
 
-enum class AnnotationColor(val argb: Long, val labelEn: String, val labelEs: String) {
-    GOLD(0xFFE8C547L, "Gold", "Dorado"),
-    SAGE(0xFF7CB37AL, "Sage", "Salvia"),
-    SKY(0xFF6EA5D4L, "Sky", "Cielo"),
-    ROSE(0xFFDF8A95L, "Rose", "Rosa"),
-    LAVENDER(0xFFA98FD3L, "Lavender", "Lavanda")
+enum class AnnotationColor(val argb: Long) {
+    GOLD(0xFFE8C547L),
+    SAGE(0xFF7CB37AL),
+    SKY(0xFF6EA5D4L),
+    ROSE(0xFFDF8A95L),
+    LAVENDER(0xFFA98FD3L)
 }
 
 enum class HighlightKind {

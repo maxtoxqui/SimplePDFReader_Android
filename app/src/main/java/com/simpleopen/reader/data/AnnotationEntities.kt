@@ -4,13 +4,13 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.simpleopen.reader.model.AnnotationColor
-import com.simpleopen.reader.model.DocumentComment
-import com.simpleopen.reader.model.DocumentFlag
-import com.simpleopen.reader.model.DocumentHighlight
-import com.simpleopen.reader.model.HighlightKind
-import com.simpleopen.reader.model.NormalizedPoint
-import com.simpleopen.reader.model.NormalizedRect
+import com.simpleopen.reader.domain.model.AnnotationColor
+import com.simpleopen.reader.domain.model.DocumentComment
+import com.simpleopen.reader.domain.model.DocumentFlag
+import com.simpleopen.reader.domain.model.DocumentHighlight
+import com.simpleopen.reader.domain.model.HighlightKind
+import com.simpleopen.reader.domain.model.NormalizedPoint
+import com.simpleopen.reader.domain.model.NormalizedRect
 
 @Entity(
     tableName = "document_highlights",

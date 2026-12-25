@@ -3,24 +3,27 @@ package com.simpleopen.reader.data
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
-import com.simpleopen.reader.model.AnnotationColor
-import com.simpleopen.reader.model.BackupSummary
-import com.simpleopen.reader.model.DocumentComment
-import com.simpleopen.reader.model.DocumentFlag
-import com.simpleopen.reader.model.DocumentHighlight
-import com.simpleopen.reader.model.DocumentType
-import com.simpleopen.reader.model.FitMode
-import com.simpleopen.reader.model.HighlightKind
-import com.simpleopen.reader.model.NormalizedPoint
-import com.simpleopen.reader.model.NormalizedRect
-import com.simpleopen.reader.model.ReadingTheme
-import com.simpleopen.reader.model.RecentDocument
-import com.simpleopen.reader.model.ScrollMode
+import dagger.hilt.android.qualifiers.ApplicationContext
+import com.simpleopen.reader.domain.model.AnnotationColor
+import com.simpleopen.reader.domain.model.BackupSummary
+import com.simpleopen.reader.domain.model.DocumentComment
+import com.simpleopen.reader.domain.model.DocumentFlag
+import com.simpleopen.reader.domain.model.DocumentHighlight
+import com.simpleopen.reader.domain.model.DocumentType
+import com.simpleopen.reader.domain.model.FitMode
+import com.simpleopen.reader.domain.model.HighlightKind
+import com.simpleopen.reader.domain.model.NormalizedPoint
+import com.simpleopen.reader.domain.model.NormalizedRect
+import com.simpleopen.reader.domain.model.ReadingTheme
+import com.simpleopen.reader.domain.model.RecentDocument
+import com.simpleopen.reader.domain.model.ScrollMode
 import java.io.IOException
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
 internal data class BackupPayload(
     val schemaVersion: Int,
@@ -31,8 +34,9 @@ internal data class BackupPayload(
     val comments: List<DocumentComment>
 )
 
-class BackupManager private constructor(
-    private val appContext: Context,
+@Singleton
+class BackupManager @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val database: SimpleReaderDatabase
 ) {
 
@@ -219,19 +223,6 @@ class BackupManager private constructor(
     companion object {
         const val BACKUP_SCHEMA_VERSION = 1
         private const val APP_IDENTIFIER = "SimpleReader"
-
-        @Volatile
-        private var INSTANCE: BackupManager? = null
-
-        fun getInstance(context: Context): BackupManager {
-            return INSTANCE ?: synchronized(this) {
-                val appContext = context.applicationContext
-                INSTANCE ?: BackupManager(
-                    appContext = appContext,
-                    database = SimpleReaderDatabase.getInstance(appContext)
-                ).also { INSTANCE = it }
-            }
-        }
 
         internal fun serializeBackupJson(
             documents: List<RecentDocument>,

@@ -1,7 +1,7 @@
 package com.simpleopen.reader.engine
 
 import com.simpleopen.reader.engine.MarkdownEngine.MdBlock
-import com.simpleopen.reader.model.DocumentChapter
+import com.simpleopen.reader.domain.model.DocumentChapter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

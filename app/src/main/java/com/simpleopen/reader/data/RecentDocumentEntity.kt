@@ -2,11 +2,11 @@ package com.simpleopen.reader.data
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.simpleopen.reader.model.DocumentType
-import com.simpleopen.reader.model.FitMode
-import com.simpleopen.reader.model.ReadingTheme
-import com.simpleopen.reader.model.RecentDocument
-import com.simpleopen.reader.model.ScrollMode
+import com.simpleopen.reader.domain.model.DocumentType
+import com.simpleopen.reader.domain.model.FitMode
+import com.simpleopen.reader.domain.model.ReadingTheme
+import com.simpleopen.reader.domain.model.RecentDocument
+import com.simpleopen.reader.domain.model.ScrollMode
 
 @Entity(tableName = "recent_documents")
 data class RecentDocumentEntity(

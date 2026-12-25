@@ -4,12 +4,12 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import androidx.lifecycle.viewModelScope
 import com.simpleopen.reader.data.DocumentRepository
-import com.simpleopen.reader.model.DocumentType
-import com.simpleopen.reader.model.ReadingTheme
-import com.simpleopen.reader.model.RecentDocument
+import com.simpleopen.reader.domain.model.DocumentType
+import com.simpleopen.reader.domain.model.RecentDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,8 +40,7 @@ data class HomeUiState(
     val recentDocuments: List<RecentDocument> = emptyList(),
     val searchQuery: String = "",
     val formatFilter: FormatFilter = FormatFilter.ALL,
-    val viewMode: LibraryViewMode = LibraryViewMode.LIST,
-    val defaultReadingTheme: ReadingTheme = ReadingTheme.NORMAL
+    val viewMode: LibraryViewMode = LibraryViewMode.LIST
 ) {
     val isLibraryEmpty: Boolean
         get() = !isLoading && totalDocumentCount == 0
@@ -57,19 +56,15 @@ private data class LocalControlsState(
     val searchQuery: String = "",
     val formatFilter: FormatFilter = FormatFilter.ALL,
     val viewMode: LibraryViewMode = LibraryViewMode.LIST,
-    val defaultReadingTheme: ReadingTheme = ReadingTheme.NORMAL,
     val isOpeningDocument: Boolean = false
 )
 
-class HomeViewModel(
+@HiltViewModel
+class HomeViewModel @Inject constructor(
     private val repository: DocumentRepository
 ) : ViewModel() {
 
-    private val controlsState = MutableStateFlow(
-        LocalControlsState(
-            defaultReadingTheme = repository.getDefaultReadingTheme()
-        )
-    )
+    private val controlsState = MutableStateFlow(LocalControlsState())
 
     val uiState: StateFlow<HomeUiState> = combine(
         repository.recentDocuments,
@@ -105,16 +100,12 @@ class HomeViewModel(
             recentDocuments = chronologicalRecent,
             searchQuery = controls.searchQuery,
             formatFilter = controls.formatFilter,
-            viewMode = controls.viewMode,
-            defaultReadingTheme = controls.defaultReadingTheme
+            viewMode = controls.viewMode
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = HomeUiState(
-            isLoading = true,
-            defaultReadingTheme = repository.getDefaultReadingTheme()
-        )
+        initialValue = HomeUiState(isLoading = true)
     )
 
     fun onSearchQueryChange(query: String) {
@@ -148,15 +139,6 @@ class HomeViewModel(
         viewModelScope.launch {
             runCatching { repository.removeDocument(uriString) }
         }
-    }
-
-    fun onSetDefaultReadingTheme(theme: ReadingTheme) {
-        repository.setDefaultReadingTheme(theme)
-        controlsState.update { it.copy(defaultReadingTheme = theme) }
-    }
-
-    fun refreshDefaultReadingTheme() {
-        controlsState.update { it.copy(defaultReadingTheme = repository.getDefaultReadingTheme()) }
     }
 
     fun onExistingDocumentOpened(uri: Uri) {
@@ -268,15 +250,5 @@ class HomeViewModel(
             }
         }
         return name
-    }
-
-    companion object {
-        fun provideFactory(repository: DocumentRepository): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return HomeViewModel(repository) as T
-                }
-            }
     }
 }

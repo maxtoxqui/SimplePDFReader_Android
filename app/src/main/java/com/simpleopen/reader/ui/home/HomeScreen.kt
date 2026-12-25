@@ -36,25 +36,17 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.simpleopen.reader.data.BackupManager
-import com.simpleopen.reader.data.DocumentRepository
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 private val SupportedPickerMimeTypes = arrayOf(
     "application/pdf",
@@ -65,125 +57,19 @@ private val SupportedPickerMimeTypes = arrayOf(
     "*/*"
 )
 
-private val BackupPickerMimeTypes = arrayOf(
-    "application/json",
-    "text/plain",
-    "application/octet-stream",
-    "*/*"
-)
-
 @Composable
 fun HomeScreen(
-    repository: DocumentRepository,
     onOpenDocument: (android.net.Uri) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val configuration = LocalConfiguration.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val viewModel: HomeViewModel = viewModel(
-        factory = HomeViewModel.provideFactory(repository)
-    )
+    val viewModel: HomeViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    var currentLanguageOption by remember {
-        mutableStateOf(resolveCurrentLanguageOption())
-    }
-    // Keep synced when system/per-app configuration updates
-    LaunchedEffect(configuration) {
-        currentLanguageOption = resolveCurrentLanguageOption()
-    }
-
-    val strings = rememberHomeStrings(currentLanguageOption)
-    var showPreferencesSheet by rememberSaveable { mutableStateOf(false) }
-    var isExportingBackup by remember { mutableStateOf(false) }
-    var isRestoringBackup by remember { mutableStateOf(false) }
-    val isBackupBusy = isExportingBackup || isRestoringBackup
-
-    val exportBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json")
-    ) { targetUri: Uri? ->
-        if (targetUri != null) {
-            coroutineScope.launch {
-                isExportingBackup = true
-                val result = try {
-                    BackupManager.getInstance(context.applicationContext)
-                        .exportBackupToUri(targetUri)
-                } finally {
-                    isExportingBackup = false
-                }
-                showPreferencesSheet = false
-                val message = result.fold(
-                    onSuccess = { summary -> strings.formatBackupSaved(summary) },
-                    onFailure = { strings.backupExportFailedMessage }
-                )
-                snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(
-                    message = message,
-                    duration = SnackbarDuration.Long
-                )
-            }
-        }
-    }
-
-    val restoreBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { sourceUri: Uri? ->
-        if (sourceUri != null) {
-            coroutineScope.launch {
-                isRestoringBackup = true
-                val result = try {
-                    BackupManager.getInstance(context.applicationContext)
-                        .importBackupFromUri(sourceUri)
-                } finally {
-                    isRestoringBackup = false
-                }
-                if (result.isSuccess) {
-                    viewModel.refreshDefaultReadingTheme()
-                }
-                showPreferencesSheet = false
-                val message = result.fold(
-                    onSuccess = { summary -> strings.formatBackupRestored(summary) },
-                    onFailure = { strings.backupRestoreFailedMessage }
-                )
-                snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(
-                    message = message,
-                    duration = SnackbarDuration.Long
-                )
-            }
-        }
-    }
-
-    val launchExportBackup: () -> Unit = {
-        if (!isBackupBusy) {
-            val suggestedFilename = "SimpleReader-Backup-${LocalDate.now()}.json"
-            runCatching {
-                exportBackupLauncher.launch(suggestedFilename)
-            }.onFailure {
-                coroutineScope.launch {
-                    showPreferencesSheet = false
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(
-                        message = strings.backupExportFailedMessage,
-                        duration = SnackbarDuration.Short
-                    )
-                }
-            }
-        }
-    }
-
-    val launchRestoreBackup: () -> Unit = {
-        if (!isBackupBusy) {
-            runCatching {
-                restoreBackupLauncher.launch(BackupPickerMimeTypes)
-            }.onFailure {
-                runCatching { restoreBackupLauncher.launch(arrayOf("*/*")) }
-            }
-        }
-    }
+    val strings = rememberHomeStrings()
 
     val openDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -288,11 +174,7 @@ fun HomeScreen(
         ) {
             EditorialMasthead(
                 strings = strings,
-                totalDocumentCount = uiState.totalDocumentCount,
-                onOpenSettings = {
-                    viewModel.refreshDefaultReadingTheme()
-                    showPreferencesSheet = true
-                }
+                totalDocumentCount = uiState.totalDocumentCount
             )
 
             when {
@@ -458,25 +340,5 @@ fun HomeScreen(
                 }
             }
         }
-    }
-
-    if (showPreferencesSheet) {
-        PreferencesBottomSheet(
-            strings = strings,
-            currentLanguage = currentLanguageOption,
-            onSelectLanguage = { selectedOption ->
-                currentLanguageOption = selectedOption
-                applyApplicationLanguage(selectedOption)
-            },
-            defaultReadingTheme = uiState.defaultReadingTheme,
-            onSelectDefaultTheme = { theme ->
-                viewModel.onSetDefaultReadingTheme(theme)
-            },
-            isExportingBackup = isExportingBackup,
-            isRestoringBackup = isRestoringBackup,
-            onExportBackup = launchExportBackup,
-            onRestoreBackup = launchRestoreBackup,
-            onDismiss = { showPreferencesSheet = false }
-        )
     }
 }
