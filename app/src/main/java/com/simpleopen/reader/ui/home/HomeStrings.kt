@@ -14,8 +14,8 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * Localised strings for the library screen. Every value comes from `res/values*/strings.xml`
- * so the active per-app locale (see LocaleManager) is honoured automatically.
+ * Localised strings for the library screen. Every value comes from `res/values/strings.xml`
+ * (and its locale variants) so the active per-app locale (see LocaleManager) is honoured automatically.
  */
 @Immutable
 data class HomeStrings(

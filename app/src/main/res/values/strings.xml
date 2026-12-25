@@ -145,7 +145,7 @@
     <string name="reader_zoom_section_title">Zoom &amp; Page Fit</string>
     <string name="reader_fit_width">Fit Width</string>
     <string name="reader_fit_page">Fit Page</string>
-    <string name="reader_custom_zoom_label">Exact Zoom (50% – 400%)</string>
+    <string name="reader_custom_zoom_label" formatted="false">Exact Zoom (50% – 400%)</string>
     <string name="reader_zoom_out">Zoom out 15%</string>
     <string name="reader_zoom_in">Zoom in 15%</string>
     <string name="reader_reset_zoom">100%</string>

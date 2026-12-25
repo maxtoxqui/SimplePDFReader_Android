@@ -84,7 +84,7 @@
 
     <!-- Home: Empty states -->
     <string name="home_empty_title">Tu espacio de lectura</string>
-    <string name="home_empty_body">Abre cualquier documento PDF o Markdown desde tu dispositivo. Todo permanece privado y 100% sin conexión.</string>
+    <string name="home_empty_body" formatted="false">Abre cualquier documento PDF o Markdown desde tu dispositivo. Todo permanece privado y 100% sin conexión.</string>
     <string name="home_empty_supported_note">PDF (.pdf)  •  Markdown (.md)</string>
     <string name="home_no_matches_title">Sin documentos coincidentes</string>
     <string name="home_no_matches_body">Prueba ajustando la búsqueda por título o el filtro de formato.</string>
@@ -145,7 +145,7 @@
     <string name="reader_zoom_section_title">Zoom y ajuste de página</string>
     <string name="reader_fit_width">Ajustar ancho</string>
     <string name="reader_fit_page">Ajustar página</string>
-    <string name="reader_custom_zoom_label">Zoom exacto (50% – 400%)</string>
+    <string name="reader_custom_zoom_label" formatted="false">Zoom exacto (50% – 400%)</string>
     <string name="reader_zoom_out">Reducir zoom 15%</string>
     <string name="reader_zoom_in">Aumentar zoom 15%</string>
     <string name="reader_reset_zoom">100%</string>
@@ -287,7 +287,7 @@
 
     <!-- Tools: Hub -->
     <string name="tools_hub_title">Herramientas</string>
-    <string name="tools_hub_subtitle">100% sin conexión • Los originales nunca se modifican</string>
+    <string name="tools_hub_subtitle" formatted="false">100% sin conexión • Los originales nunca se modifican</string>
     <string name="tools_section_pdf_studio">Estudio PDF</string>
     <string name="tools_section_offline_conversions">Conversiones sin conexión (Hacia y desde PDF)</string>
     <string name="tools_merge_title">Unir PDFs</string>

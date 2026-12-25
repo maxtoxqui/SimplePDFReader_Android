@@ -16,9 +16,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -112,11 +114,12 @@ fun DocumentCoverThumbnail(
         thumbnailPath?.takeIf { it.isNotBlank() }?.let { CoverThumbnailCache.get(it)?.asImageBitmap() }
     }
 
-    val loadedBitmap by produceState<ImageBitmap?>(initialValue = initialCached, key1 = thumbnailPath) {
+    var loadedBitmap by remember(thumbnailPath) { mutableStateOf(initialCached) }
+    LaunchedEffect(thumbnailPath) {
         val cleanPath = thumbnailPath?.takeIf { it.isNotBlank() }
         if (cleanPath == null) {
-            value = null
-            return@produceState
+            loadedBitmap = null
+            return@LaunchedEffect
         }
         val decoded = withContext(Dispatchers.IO) {
             val file = File(cleanPath)
@@ -130,7 +133,7 @@ fun DocumentCoverThumbnail(
                 }
             }
         }
-        value = decoded?.asImageBitmap()
+        loadedBitmap = decoded?.asImageBitmap()
     }
 
     val monogram = remember(displayName) { extractMonogram(displayName) }
