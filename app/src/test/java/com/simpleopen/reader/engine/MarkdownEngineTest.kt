@@ -212,21 +212,22 @@ class MarkdownEngineTest {
         assertEquals(5, blocks.size)
         assertEquals(MdBlock.ThematicBreak, blocks[1])
 
-        // Search "pdf" (case-insensitive): 2 matches in block 2 (Paragraph), 1 match in block 4 (Table)
-        val pdfMatches = MarkdownEngine.search(md, "pdf")
-        assertEquals(3, pdfMatches.size)
+        // Search "reader" (case-insensitive): 1 match in block 0 (Heading), 1 in block 2 (Paragraph), 1 in block 4 (Table)
+        val readerMatches = MarkdownEngine.search(md, "reader")
+        assertEquals(3, readerMatches.size)
 
-        assertEquals(0, pdfMatches[0].index)
-        assertEquals(2, pdfMatches[0].pageIndex)
-        assertEquals(3, pdfMatches[0].matchLength)
-        assertTrue(pdfMatches[0].snippet.contains("Simple Reader", ignoreCase = true))
+        assertEquals(0, readerMatches[0].index)
+        assertEquals(0, readerMatches[0].pageIndex)
+        assertEquals("reader".length, readerMatches[0].matchLength)
+        assertTrue(readerMatches[0].snippet.contains("Editorial Reader", ignoreCase = true))
 
-        assertEquals(1, pdfMatches[1].index)
-        assertEquals(2, pdfMatches[1].pageIndex)
+        assertEquals(1, readerMatches[1].index)
+        assertEquals(2, readerMatches[1].pageIndex)
+        assertTrue(readerMatches[1].snippet.contains("Simple Reader", ignoreCase = true))
 
-        assertEquals(2, pdfMatches[2].index)
-        assertEquals(4, pdfMatches[2].pageIndex)
-        assertTrue(pdfMatches[2].snippet.contains("Simple Reader Engine"))
+        assertEquals(2, readerMatches[2].index)
+        assertEquals(4, readerMatches[2].pageIndex)
+        assertTrue(readerMatches[2].snippet.contains("Simple Reader Engine"))
 
         // Search "OFFLINE" -> 1 match in block 2, 1 match in block 3 (Quote)
         val offlineMatches = MarkdownEngine.search(md, "OFFLINE")
@@ -258,8 +259,8 @@ class MarkdownEngineTest {
 
     @Test
     fun search_matchesAcrossInlineFormattedMarkdownSpans() {
-        val md = "Welcome to **Simple** *PDF* `Reader` — see [User Guide](https://example.com)!"
-        val matches = MarkdownEngine.search(md, "Simple Reader")
+        val md = "Welcome to **Simple** *Open* `Reader` — see [User Guide](https://example.com)!"
+        val matches = MarkdownEngine.search(md, "Simple Open Reader")
         assertEquals(1, matches.size)
         assertEquals(0, matches[0].pageIndex)
         assertEquals("Welcome to ".length, matches[0].matchStartInPage)
