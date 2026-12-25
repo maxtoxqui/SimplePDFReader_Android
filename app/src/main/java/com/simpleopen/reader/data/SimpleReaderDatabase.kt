@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CommentEntity::class
     ],
     version = 2,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class SimpleReaderDatabase : RoomDatabase() {
 
@@ -86,20 +86,13 @@ abstract class SimpleReaderDatabase : RoomDatabase() {
             }
         }
 
-        @Volatile
-        private var INSTANCE: SimpleReaderDatabase? = null
-
-        fun getInstance(context: Context): SimpleReaderDatabase {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    SimpleReaderDatabase::class.java,
-                    DB_NAME
-                )
-                    .addMigrations(MIGRATION_1_2)
-                    .build()
-                    .also { INSTANCE = it }
-            }
-        }
+        fun build(context: Context): SimpleReaderDatabase =
+            Room.databaseBuilder(
+                context.applicationContext,
+                SimpleReaderDatabase::class.java,
+                DB_NAME
+            )
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }
