@@ -61,4 +61,28 @@ class SettingsRepositoryTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun ioExceptionOnRead_fallsBackToDefaults() = runTest(UnconfinedTestDispatcher()) {
+        val failingDataStore = object : androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> {
+            override val data = kotlinx.coroutines.flow.flow<androidx.datastore.preferences.core.Preferences> {
+                throw java.io.IOException("Simulated disk read error")
+            }
+
+            override suspend fun updateData(
+                transform: suspend (t: androidx.datastore.preferences.core.Preferences) -> androidx.datastore.preferences.core.Preferences
+            ): androidx.datastore.preferences.core.Preferences {
+                throw java.io.IOException("Simulated disk write error")
+            }
+        }
+        val repo = SettingsRepository(failingDataStore)
+        repo.settings.test {
+            val fallback = awaitItem()
+            assertEquals(ThemeMode.SYSTEM, fallback.themeMode)
+            assertFalse(fallback.dynamicColor)
+            assertEquals(AppLanguage.SYSTEM, fallback.language)
+            assertEquals(ReadingTheme.NORMAL, fallback.defaultReadingTheme)
+            awaitComplete()
+        }
+    }
 }

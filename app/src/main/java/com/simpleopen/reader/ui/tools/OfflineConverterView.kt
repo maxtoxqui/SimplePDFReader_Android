@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -132,7 +133,7 @@ internal fun OfflineConverterView(
     // Single source file state (for PDF -> Images, Docx, Markdown, Text)
     var singleSourceUri by remember(kind, direction) { mutableStateOf<Uri?>(null) }
     var singleSourceName by remember(kind, direction) { mutableStateOf("") }
-    var singleSourcePdfPages by remember(kind, direction) { mutableStateOf(0) }
+    var singleSourcePdfPages by remember(kind, direction) { mutableIntStateOf(0) }
 
     val title = when (kind) {
         ConverterKind.IMAGES -> strings.toolImagesTitle

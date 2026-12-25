@@ -164,8 +164,8 @@ internal fun ToolProgressBanner(
 @Composable
 internal fun ToolErrorBanner(
     message: String,
-    onDismiss: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),

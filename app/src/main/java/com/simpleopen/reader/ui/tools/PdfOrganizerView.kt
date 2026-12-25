@@ -52,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,7 +98,7 @@ internal fun PdfOrganizerView(
 
     var sourceUri by remember { mutableStateOf<Uri?>(null) }
     var sourceName by remember { mutableStateOf("") }
-    var totalSourcePages by remember { mutableStateOf(0) }
+    var totalSourcePages by remember { mutableIntStateOf(0) }
     var pages by remember { mutableStateOf<List<OrganizerPageItem>>(emptyList()) }
 
     var splitRangeInput by remember { mutableStateOf("") }
